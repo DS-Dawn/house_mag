@@ -22,6 +22,8 @@ import com.example.house_mag.R;
 import com.example.house_mag.sql.DatabaseHelper;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
@@ -36,6 +38,7 @@ public class TenantPage extends AppCompatActivity {
 
     private DatabaseHelper dbHelper;
     private String tenantId;
+    private String tenantName = "";
 
     private TextView tvTenantName;
     private TextView tvTenantSex;
@@ -51,6 +54,7 @@ public class TenantPage extends AppCompatActivity {
     private ImageView imTenantIdCardBack;
     private View buEditTenant;
     private View buDelTenant;
+    private View buDeleteTenant;
     private View spaceActions;
 
     @Override
@@ -81,6 +85,7 @@ public class TenantPage extends AppCompatActivity {
         imTenantIdCardBack = findViewById(R.id.im_tenant_id_card_back);
         buEditTenant = findViewById(R.id.bu_edit_tenant);
         buDelTenant = findViewById(R.id.bu_del_tenant);
+        buDeleteTenant = findViewById(R.id.bu_delete_tenant);
         spaceActions = findViewById(R.id.space_tenant_actions);
 
         // 修改信息：带上 tenantId 进入同一个表单的编辑模式
@@ -91,6 +96,7 @@ public class TenantPage extends AppCompatActivity {
         });
 
         buDelTenant.setOnClickListener(view -> showConfirmationDialog(tenantId));
+        buDeleteTenant.setOnClickListener(view -> showDeleteDialog());
     }
 
     @Override
@@ -116,7 +122,8 @@ public class TenantPage extends AppCompatActivity {
 
         try (Cursor cursor = db.rawQuery(sql, new String[]{tenantId})) {
             if (cursor.moveToFirst()) {
-                String tenantName = cursor.getString(cursor.getColumnIndex("tenant_name"));
+                String name = cursor.getString(cursor.getColumnIndex("tenant_name"));
+                tenantName = name == null ? "" : name;
                 String tenantSex = cursor.getString(cursor.getColumnIndex("tenant_sex"));
                 String tenantIdCard = cursor.getString(cursor.getColumnIndex("tenant_id_card"));
                 String tenantPhone = cursor.getString(cursor.getColumnIndex("tenant_phone"));
@@ -127,7 +134,7 @@ public class TenantPage extends AppCompatActivity {
                 boolean isLeave = !cursor.isNull(cursor.getColumnIndex("is_leave"))
                         && cursor.getInt(cursor.getColumnIndex("is_leave")) == 1;
 
-                tvTenantName.setText(tenantName);
+                tvTenantName.setText(name);
                 tvTenantSex.setText(tenantSex == null || tenantSex.trim().isEmpty()
                         ? "未填写" : tenantSex);
                 tvTenantIdCard.setText(tenantIdCard == null || tenantIdCard.trim().isEmpty()
@@ -165,7 +172,7 @@ public class TenantPage extends AppCompatActivity {
         }
     }
 
-    /** 在租状态 + 按钮显隐：退租后不再提供「办理退租」。 */
+    /** 在租状态 + 按钮显隐：在租可改可退租，已退租只留「删除租客」。 */
     private void applyStatus(boolean isLeave) {
         tvTenantStatus.setText(isLeave ? "已退租" : "在租中");
         tvTenantStatus.setBackgroundResource(isLeave
@@ -173,8 +180,10 @@ public class TenantPage extends AppCompatActivity {
         tvTenantStatus.setTextColor(ContextCompat.getColor(this,
                 isLeave ? R.color.text_secondary : R.color.primary));
 
+        buEditTenant.setVisibility(isLeave ? View.GONE : View.VISIBLE);
         buDelTenant.setVisibility(isLeave ? View.GONE : View.VISIBLE);
         spaceActions.setVisibility(isLeave ? View.GONE : View.VISIBLE);
+        buDeleteTenant.setVisibility(isLeave ? View.VISIBLE : View.GONE);
     }
 
     private void showConfirmationDialog(String tenantId) {
@@ -211,6 +220,75 @@ public class TenantPage extends AppCompatActivity {
         } finally {
             db.close();
             this.finish();
+        }
+    }
+
+    private void showDeleteDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle("删除租客")
+                .setMessage("删除后这名租客的资料、租约记录和身份证照片会一起删除，无法恢复。\n\n确认删除「"
+                        + tenantName + "」吗？")
+                .setPositiveButton("删除", (dialog, which) -> deleteTenant())
+                .setNegativeButton("取消", (dialog, which) -> dialog.dismiss())
+                .show();
+    }
+
+    /**
+     * 删除租客：清掉 tenant / room_t_group / tenant_profile 里属于他的行。
+     *
+     * <p>只动数据行，不改表结构；身份证照片在本应用目录里且没有别的租客在用才删文件。
+     * 收租情况里的房间备注按「房间 + 月份」存，属于房间不属于租客，保持原样。</p>
+     */
+    private void deleteTenant() {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        List<String> imagePaths = new ArrayList<>();
+        try (Cursor cursor = db.rawQuery("SELECT tenant_id_card_img_front, tenant_id_card_img_back " +
+                "FROM tenant WHERE tenant_id = ?", new String[]{tenantId})) {
+            if (cursor.moveToFirst()) {
+                addPath(imagePaths, cursor.getString(0));
+                addPath(imagePaths, cursor.getString(1));
+            }
+        }
+
+        db.beginTransaction();
+        try {
+            db.delete("tenant_profile", "tenant_id = ?", new String[]{tenantId});
+            db.delete("room_t_group", "tenant_id = ?", new String[]{tenantId});
+            db.delete("tenant", "tenant_id = ?", new String[]{tenantId});
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+
+        removeUnusedImages(db, imagePaths);
+        Toast.makeText(this, "已删除租客「" + tenantName + "」", Toast.LENGTH_SHORT).show();
+        finish();
+    }
+
+    private void addPath(List<String> paths, String path) {
+        if (path != null && !path.trim().isEmpty() && !paths.contains(path)) {
+            paths.add(path);
+        }
+    }
+
+    /** 只清理本应用 Pictures 目录里、且已经没有任何租客引用的照片。 */
+    private void removeUnusedImages(SQLiteDatabase db, List<String> paths) {
+        File picturesDir = getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES);
+        if (picturesDir == null || paths.isEmpty()) return;
+        String prefix = picturesDir.getAbsolutePath() + File.separator;
+
+        for (String path : paths) {
+            if (!path.startsWith(prefix)) continue;
+            try (Cursor cursor = db.rawQuery("SELECT COUNT(*) FROM tenant " +
+                            "WHERE tenant_id_card_img_front = ? OR tenant_id_card_img_back = ?",
+                    new String[]{path, path})) {
+                if (cursor.moveToFirst() && cursor.getInt(0) > 0) continue;
+            }
+            File file = new File(path);
+            if (file.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                file.delete();
+            }
         }
     }
 

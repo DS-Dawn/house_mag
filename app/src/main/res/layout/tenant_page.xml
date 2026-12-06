@@ -432,7 +432,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- 修改信息对所有租客开放；办理退租只对在租租客显示 -->
+        <!-- 在租：修改信息 + 办理退租；已退租：只剩删除租客 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -464,6 +464,20 @@
                 android:layout_height="52dp"
                 android:layout_weight="1"
                 android:text="办理退租" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/bu_delete_tenant"
+                style="@style/Widget.House_mag.Button.Danger"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_weight="1"
+                android:visibility="gone"
+                android:text="删除租客"
+                app:icon="@drawable/ic_delete"
+                app:iconGravity="textStart"
+                app:iconPadding="6dp"
+                app:iconSize="18dp"
+                tools:visibility="visible" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

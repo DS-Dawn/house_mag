@@ -11,7 +11,7 @@ android {
         applicationId = "com.example.house_mag"
         minSdk = 28
         targetSdk = 35
-        versionCode = 7
+        versionCode = 8
         versionName = "2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -35,12 +35,11 @@ android {
 }
 
 dependencies {
-    // 核心 AndroidX 库
-    implementation(libs.appcompat)
+    // 核心 AndroidX �?    implementation(libs.appcompat)
     implementation(libs.material)
     implementation(libs.constraintlayout)
 
-    // Lifecycle 和 Navigation
+    // Lifecycle �?Navigation
     implementation(libs.lifecycle.livedata.ktx)
     implementation(libs.lifecycle.viewmodel.ktx)
     implementation(libs.navigation.fragment)
