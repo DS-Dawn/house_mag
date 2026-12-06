@@ -17,6 +17,7 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.example.house_mag.databinding.HomeBinding;
 import com.example.house_mag.sql.DatabaseHelper;
+import com.example.house_mag.src.RentCollection;
 import com.example.house_mag.src.RentMag;
 import com.example.house_mag.src.TaxList;
 import com.example.house_mag.utils.ShareUtils;
@@ -41,6 +42,10 @@ public class HomeFragment extends Fragment {
 
         binding.buWETaxSet.setOnClickListener(view -> startActivity(
                 new Intent(HomeFragment.this.getActivity(), TaxList.class)));
+
+        // 收租情况：当月各房间是否交租 + 逾期租客备注
+        binding.buCollection.setOnClickListener(view -> startActivity(
+                new Intent(HomeFragment.this.getActivity(), RentCollection.class)));
 
         binding.buBackupMag.setOnClickListener(view -> showConfirmationDialog());
 

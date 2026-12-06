@@ -43,6 +43,9 @@
             android:name=".src.RentMagData"
             android:exported="false" />
         <activity
+            android:name=".src.RentCollection"
+            android:exported="false" />
+        <activity
             android:name=".src.RentMag"
             android:exported="false" />
 

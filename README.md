@@ -61,7 +61,7 @@ app/src/main/java/com/example/house_mag/
 4. 当前版本仍是 `DATABASE_VERSION = 1`，因此老用户升级不会触发任何重建逻辑。
 
 现有表：`house`、`room`、`house_and_room`、`tenant`、`room_t_group`、
-`w_e_tax`、`room_w_e_tax`。
+`w_e_tax`、`room_w_e_tax`；v2 新增 `rent_collection`（收租备注，主键 `room_id + period`）。
 
 ---
 
@@ -108,9 +108,12 @@ gradlew.bat assembleDebug
 
 - 1.12（versionCode 2）：
   - UI 全面改版（首页概览、房产 / 房间 / 租客 / 账单列表卡片化）；
+  - 首页新增「收租情况」：按自然月查看每间房已交 / 未交 / 逾期，逾期可加备注；
+  - 新增 `rent_collection` 表存备注（v2，只加表不改旧表）；
   - 身份证上传支持相册 / 微信 / 文件三种来源；
   - 数据库升级改为纯增量，不再 DROP；
   - 统计页改为「只选年月」的选择器，金额按所选自然月统计；
-  - 账单详情可从统计列表直接点开，收账后统计自动刷新；
-  - 办理退租会写入退租日期，状态与在租人数同步。
+  - 账单详情可从统计列表直接点开并改版，收账后统计自动刷新；
+  - 办理退租会写入退租日期，状态与在租人数同步；
+  - 适配系统字体放大：文案统一 wrap_content，1.5 倍字号下不截断、不重叠。
 - 1.11（versionCode 1）：原始版本。
