@@ -95,7 +95,26 @@ gradlew.bat assembleDebug
 
 ---
 
-## 5. 数据备份
+## 5. App 图标
+
+图标由脚本生成，**不要手改 `res/mipmap-*` 里的 PNG**：
+
+```bash
+# 生成全部图标资源（自适应前景 / 渐变背景 / 各密度旧版图标 / 商店大图）
+python tools/generate_icon.py final
+# 预览候选方案（圆角遮罩、圆形遮罩、96 / 48px 小图）
+python tools/generate_icon.py preview    # 输出 tools/preview.png
+```
+
+设计：teal 渐变底 + 白色房屋剪影 + 挖空的「¥」。房屋 = 房产与房间，
+¥ = 收租与账单；图形控制在自适应图标 72dp 安全圆内，圆角遮罩和圆形
+遮罩都不会被切边。换配色改脚本顶部的 `TEAL_LIGHT` / `TEAL_DEEP` /
+`AMBER` 后重跑即可，脚本里还留了 `amber`（金色 ¥）、`gold_roof`
+（金色屋顶）两种备选方案。
+
+---
+
+## 6. 数据备份
 
 首页 →「备份管理」会把数据库复制到
 `Android/data/com.example.house_mag/files/Download/my_house_database.db`，
@@ -104,7 +123,7 @@ gradlew.bat assembleDebug
 
 ---
 
-## 6. 版本
+## 7. 版本
 
 - 1.12（versionCode 2）：
   - UI 全面改版（首页概览、房产 / 房间 / 租客 / 账单列表卡片化）；
@@ -116,5 +135,6 @@ gradlew.bat assembleDebug
   - 统计页改为「只选年月」的选择器，金额按所选自然月统计；
   - 账单详情可从统计列表直接点开并改版，收账后统计自动刷新；
   - 办理退租会写入退租日期，状态与在租人数同步；
-  - 适配系统字体放大：文案统一 wrap_content，1.5 倍字号下不截断、不重叠。
+  - 适配系统字体放大：文案统一 wrap_content，1.5 倍字号下不截断、不重叠；
+  - 换成新的应用图标（房屋 + ¥，自适应 / 圆形 / 单色主题图标齐全）。
 - 1.11（versionCode 1）：原始版本。
