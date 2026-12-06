@@ -33,6 +33,7 @@ public class RoomListCustomAdapter extends ArrayAdapter<Room> {
             convertView = LayoutInflater.from(context).inflate(R.layout.list_room_item, parent, false);
             holder = new RoomListCustomAdapter.ViewHolder();
             holder.textView = convertView.findViewById(R.id.tv_room_list);
+            holder.rentView = convertView.findViewById(R.id.tv_room_rent);
             convertView.setTag(holder);
         } else {
             holder = (RoomListCustomAdapter.ViewHolder) convertView.getTag();
@@ -41,15 +42,18 @@ public class RoomListCustomAdapter extends ArrayAdapter<Room> {
         String roomId = items.get(position).getRoomId();
         String roomName = items.get(position).getRoomName();
         Double rent = items.get(position).getRent();
+        final double rentValue = rent == null ? 0.0 : rent;
 
-        String str = "房间：" + roomName + "  租金：" + rent;
-        holder.textView.setText(str);
+        holder.textView.setText(roomName);
+        holder.rentView.setText(rent == null
+                ? "租金未设置"
+                : String.format(java.util.Locale.getDefault(), "租金 ¥%.2f / 月", rent));
 
-        holder.textView.setOnClickListener(view -> {
+        convertView.setOnClickListener(view -> {
             Intent intent = new Intent(context, RoomPage.class);
             intent.putExtra("roomId", roomId);
             intent.putExtra("roomName", roomName);
-            intent.putExtra("rent", rent);
+            intent.putExtra("rent", rentValue);
             context.startActivity(intent);
         });
 
@@ -58,5 +62,6 @@ public class RoomListCustomAdapter extends ArrayAdapter<Room> {
 
     private static class ViewHolder {
         TextView textView;
+        TextView rentView;
     }
 }

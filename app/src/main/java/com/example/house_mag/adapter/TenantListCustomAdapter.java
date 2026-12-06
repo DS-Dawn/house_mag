@@ -34,6 +34,7 @@ public class TenantListCustomAdapter extends ArrayAdapter<Tenant> {
             convertView = LayoutInflater.from(context).inflate(R.layout.list_tenant_item, parent, false);
             holder = new TenantListCustomAdapter.ViewHolder();
             holder.textView = convertView.findViewById(R.id.tv_tenant_list);
+            holder.metaView = convertView.findViewById(R.id.tv_tenant_meta);
             convertView.setTag(holder);
         } else {
             holder = (TenantListCustomAdapter.ViewHolder) convertView.getTag();
@@ -42,10 +43,10 @@ public class TenantListCustomAdapter extends ArrayAdapter<Tenant> {
         String tenantId = items.get(position).getTenantId();
         String tenantName = items.get(position).getTenantName();
         String tenantSex = items.get(position).getTenantSex();
-        String str = "姓名：" + tenantName + "  性别：" + tenantSex;
-        holder.textView.setText(str);
+        holder.textView.setText(tenantName);
+        holder.metaView.setText("性别：" + (tenantSex == null || tenantSex.trim().isEmpty() ? "未填写" : tenantSex));
 
-        holder.textView.setOnClickListener(view -> {
+        convertView.setOnClickListener(view -> {
             Intent intent = new Intent(context, TenantPage.class);
             intent.putExtra("tenantId", tenantId);
             context.startActivity(intent);
@@ -56,6 +57,7 @@ public class TenantListCustomAdapter extends ArrayAdapter<Tenant> {
 
     private static class ViewHolder {
         TextView textView;
+        TextView metaView;
     }
 }
 

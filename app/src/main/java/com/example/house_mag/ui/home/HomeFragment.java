@@ -2,14 +2,13 @@ package com.example.house_mag.ui.home;
 
 import android.content.Context;
 import android.content.Intent;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
 import android.os.Bundle;
 import android.os.Environment;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
-import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
@@ -23,6 +22,7 @@ import com.example.house_mag.src.TaxList;
 import com.example.house_mag.utils.ShareUtils;
 
 import java.io.File;
+import java.util.Locale;
 
 public class HomeFragment extends Fragment {
 
@@ -36,28 +36,46 @@ public class HomeFragment extends Fragment {
         binding = HomeBinding.inflate(inflater, container, false);
         View root = binding.getRoot();
 
-//        final TextView textView = binding.textHome;
-//        homeViewModel.getText().observe(getViewLifecycleOwner(), textView::setText);
+        binding.buRentMag.setOnClickListener(view -> startActivity(
+                new Intent(HomeFragment.this.getActivity(), RentMag.class)));
 
-        final Button buRentMag = binding.buRentMag;
-        final Button buWETaxSet = binding.buWETaxSet;
-        final Button buBackupMag = binding.buBackupMag;
+        binding.buWETaxSet.setOnClickListener(view -> startActivity(
+                new Intent(HomeFragment.this.getActivity(), TaxList.class)));
 
-        buRentMag.setOnClickListener(view -> {
-            Intent intent = new Intent(HomeFragment.this.getActivity(), RentMag.class);
-            startActivity(intent);
-        });
-
-        buWETaxSet.setOnClickListener(view -> {
-            Intent intent = new Intent(HomeFragment.this.getActivity(), TaxList.class);
-            startActivity(intent);
-        });
-
-        buBackupMag.setOnClickListener(view -> {
-            showConfirmationDialog();
-        });
+        binding.buBackupMag.setOnClickListener(view -> showConfirmationDialog());
 
         return root;
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        loadStats();
+    }
+
+    /** 首页概览：房产 / 房间 / 在租租客数量，只做只读查询。 */
+    private void loadStats() {
+        if (binding == null) return;
+        DatabaseHelper dbHelper = new DatabaseHelper(requireContext());
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        try {
+            binding.tvStatHouses.setText(String.format(Locale.getDefault(), "%d", count(db, "SELECT COUNT(*) FROM house")));
+            binding.tvStatRooms.setText(String.format(Locale.getDefault(), "%d", count(db, "SELECT COUNT(*) FROM room")));
+            binding.tvStatTenants.setText(String.format(Locale.getDefault(), "%d", count(db, "SELECT COUNT(*) FROM room_t_group WHERE is_leave = 0")));
+        } catch (Exception ignored) {
+            // 数据库为空或首次启动时，保留 0
+        } finally {
+            db.close();
+        }
+    }
+
+    private int count(SQLiteDatabase db, String sql) {
+        Cursor cursor = db.rawQuery(sql, null);
+        try {
+            return cursor.moveToFirst() ? cursor.getInt(0) : 0;
+        } finally {
+            cursor.close();
+        }
     }
 
     @Override
@@ -68,8 +86,8 @@ public class HomeFragment extends Fragment {
 
     private void showConfirmationDialog() {
         AlertDialog.Builder builder = new AlertDialog.Builder(HomeFragment.this.getActivity());
-        builder.setTitle("确认操作"); // 设置标题
-        builder.setMessage("您确定要执行此操作吗？"); // 设置消息
+        builder.setTitle("导出并分享备份"); // 设置标题
+        builder.setMessage("将把整个数据库导出为文件，并调起分享面板发送到微信或文件。确定继续吗？"); // 设置消息
 
         builder.setPositiveButton("确定", (dialog, which) -> performAction());
         builder.setNegativeButton("取消", (dialog, which) -> dialog.dismiss());

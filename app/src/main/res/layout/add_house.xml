@@ -1,118 +1,115 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:background="@color/grey"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/addHouse"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:id="@+id/addHouse"
+    android:background="@color/bg"
+    android:fillViewport="true"
     tools:context=".ui.house.AddHouse">
 
-  <TextView
-      android:id="@+id/tv_add_house_name"
-      android:layout_width="match_parent"
-      android:layout_height="50dp"
-      android:background="@color/white"
-      android:gravity="center_vertical"
-      android:paddingStart='25dp'
-      android:text="@string/house_name"
-      android:textColor="@color/black"
-      android:textStyle="bold"
-      app:layout_constraintBottom_toBottomOf="parent"
-      app:layout_constraintEnd_toEndOf="parent"
-      app:layout_constraintHorizontal_bias="0.0"
-      app:layout_constraintStart_toStartOf="parent"
-      app:layout_constraintTop_toTopOf="parent"
-      app:layout_constraintVertical_bias="0.05"
-      tools:ignore="RtlSymmetry" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingTop="18dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="32dp">
 
-  <EditText
-      android:id="@+id/et_add_house_name"
-      android:layout_width="250dp"
-      android:layout_height="50dp"
-      android:inputType="text"
-      android:hint="@string/add_house_name"
-      app:layout_constraintBottom_toBottomOf="@+id/tv_add_house_name"
-      app:layout_constraintEnd_toEndOf="@+id/tv_add_house_name"
-      app:layout_constraintHorizontal_bias="0.924"
-      app:layout_constraintStart_toStartOf="@+id/tv_add_house_name"
-      app:layout_constraintTop_toTopOf="@+id/tv_add_house_name"
-      app:layout_constraintVertical_bias="0.0" />
+        <TextView
+            style="@style/Text.House_mag.PageTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="添加房产" />
 
-  <TextView
-      android:id="@+id/tv_add_floor"
-      android:layout_width="match_parent"
-      android:layout_height="50dp"
-      android:background="@color/white"
-      android:gravity="center_vertical"
-      android:paddingStart='25dp'
-      android:text="@string/floor"
-      android:textColor="@color/black"
-      android:textStyle="bold"
-      app:layout_constraintBottom_toBottomOf="parent"
-      app:layout_constraintEnd_toEndOf="parent"
-      app:layout_constraintHorizontal_bias="0.0"
-      app:layout_constraintStart_toStartOf="parent"
-      app:layout_constraintTop_toTopOf="parent"
-      app:layout_constraintVertical_bias="0.15"
-      tools:ignore="RtlSymmetry" />
+        <TextView
+            style="@style/Text.House_mag.Label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="按楼层与每层房间数自动生成房间" />
 
-  <EditText
-      android:id="@+id/et_add_floor"
-      android:layout_width="250dp"
-      android:layout_height="50dp"
-      android:hint="@string/add_floor"
-      android:inputType="number"
-      app:layout_constraintBottom_toBottomOf="@+id/tv_add_floor"
-      app:layout_constraintEnd_toEndOf="@+id/tv_add_floor"
-      app:layout_constraintHorizontal_bias="0.924"
-      app:layout_constraintStart_toStartOf="@+id/tv_add_floor"
-      app:layout_constraintTop_toTopOf="@+id/tv_add_floor"
-      app:layout_constraintVertical_bias="0.0" />
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.House_mag.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp">
 
-  <TextView
-      android:id="@+id/tv_add_floor_room"
-      android:layout_width="match_parent"
-      android:layout_height="50dp"
-      android:background="@color/white"
-      android:gravity="center_vertical"
-      android:paddingStart='25dp'
-      android:text="@string/floor_room"
-      android:textColor="@color/black"
-      android:textStyle="bold"
-      app:layout_constraintBottom_toBottomOf="parent"
-      app:layout_constraintEnd_toEndOf="parent"
-      app:layout_constraintHorizontal_bias="0.0"
-      app:layout_constraintStart_toStartOf="parent"
-      app:layout_constraintTop_toTopOf="parent"
-      app:layout_constraintVertical_bias="0.25"
-      tools:ignore="RtlSymmetry" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
 
-  <EditText
-      android:id="@+id/et_add_floor_room"
-      android:layout_width="250dp"
-      android:layout_height="50dp"
-      android:hint="@string/add_floor_room"
-      android:inputType="number"
-      app:layout_constraintBottom_toBottomOf="@+id/tv_add_floor_room"
-      app:layout_constraintEnd_toEndOf="@+id/tv_add_floor_room"
-      app:layout_constraintHorizontal_bias="0.924"
-      app:layout_constraintStart_toStartOf="@+id/tv_add_floor_room"
-      app:layout_constraintTop_toTopOf="@+id/tv_add_floor_room"
-      app:layout_constraintVertical_bias="0.0" />
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.House_mag.TextInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="@string/house_name">
 
-  <Button
-      android:id="@+id/bu_next"
-      android:layout_width="300dp"
-      android:layout_height="wrap_content"
-      app:cornerRadius="16dp"
-      android:text="@string/finish"
-      app:layout_constraintBottom_toBottomOf="parent"
-      app:layout_constraintEnd_toEndOf="parent"
-      app:layout_constraintHorizontal_bias="0.45"
-      app:layout_constraintStart_toStartOf="parent"
-      app:layout_constraintTop_toTopOf="parent"
-      app:layout_constraintVertical_bias="0.90" />
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/et_add_house_name"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:imeOptions="actionNext"
+                        android:inputType="text"
+                        android:maxLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
 
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.House_mag.TextInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:hint="@string/floor">
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/et_add_floor"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:imeOptions="actionNext"
+                        android:inputType="number"
+                        android:maxLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.House_mag.TextInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:hint="@string/floor_room">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/et_add_floor_room"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:imeOptions="actionDone"
+                        android:inputType="number"
+                        android:maxLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="12dp"
+            android:lineSpacingExtra="3dp"
+            android:text="例如：楼层 3、每层 4 间，会自动生成 12 个房间，房间名为 101、102 … 304。"
+            android:textColor="@color/text_hint"
+            android:textSize="12sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/bu_next"
+            style="@style/Widget.House_mag.Button"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="20dp"
+            android:text="@string/finish"
+            android:textColor="@color/white"
+            app:backgroundTint="@color/primary" />
+    </LinearLayout>
+</ScrollView>

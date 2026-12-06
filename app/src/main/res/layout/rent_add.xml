@@ -1,178 +1,145 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/rentAdd"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:id="@+id/rentAdd"
-    android:background="@color/grey"
+    android:background="@color/bg"
+    android:fillViewport="true"
     tools:context=".src.RentAdd">
 
-    <TextView
-        android:id="@+id/tv_water"
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="55dp"
-        android:background="@color/white"
-        android:gravity="center_vertical|start"
-        android:text="总使用水/吨："
-        android:textColor="@color/black"
-        android:textSize="16sp"
-        android:paddingLeft="6sp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.0"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0.05" />
-
-    <EditText
-        android:id="@+id/et_water"
-        android:layout_width="250dp"
-        android:layout_height="50dp"
-        android:layout_marginBottom="10dp"
-        android:hint="输入水"
-        android:inputType="number"
-        app:layout_constraintBottom_toBottomOf="@+id/tv_water"
-        app:layout_constraintEnd_toEndOf="@+id/tv_water"
-        app:layout_constraintHorizontal_bias="1.0"
-        app:layout_constraintStart_toStartOf="@+id/tv_water"
-        app:layout_constraintTop_toTopOf="@+id/tv_water"
-        app:layout_constraintVertical_bias="0.0" />
-
-    <TextView
-        android:id="@+id/tv_electricity"
-        android:layout_width="match_parent"
-        android:layout_height="55dp"
-        android:background="@color/white"
-        android:text="总使用电/度："
-        android:gravity="center_vertical|start"
-        android:textColor="@color/black"
-        android:textSize="16sp"
-        android:paddingLeft="6dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.0"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0.15" />
-
-    <EditText
-        android:id="@+id/et_electricity"
-        android:layout_width="250dp"
-        android:layout_height="50dp"
-        android:layout_marginBottom="10dp"
-        android:hint="输入电"
-        android:inputType="number"
-        app:layout_constraintBottom_toBottomOf="@+id/tv_electricity"
-        app:layout_constraintEnd_toEndOf="@+id/tv_electricity"
-        app:layout_constraintHorizontal_bias="1.0"
-        app:layout_constraintStart_toStartOf="@+id/tv_electricity"
-        app:layout_constraintTop_toTopOf="@+id/tv_electricity"
-        app:layout_constraintVertical_bias="0.0" />
-
-    <TextView
-        android:id="@+id/tv_water_last"
-        android:layout_width="match_parent"
-        android:layout_height="55dp"
-        android:background="@color/white"
-        android:text="上次用水/吨："
-        android:gravity="center_vertical|start"
-        android:textColor="@color/black"
-        android:textSize="16sp"
-        android:paddingLeft="6dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.0"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0.25" />
-
-    <EditText
-        android:id="@+id/et_water_last"
-        android:layout_width="250dp"
-        android:layout_height="50dp"
-        android:layout_marginBottom="10dp"
-        android:hint="上一次的水的值"
-        android:inputType="number"
-        app:layout_constraintBottom_toBottomOf="@+id/tv_water_last"
-        app:layout_constraintEnd_toEndOf="@+id/tv_water_last"
-        app:layout_constraintHorizontal_bias="1.0"
-        app:layout_constraintStart_toStartOf="@+id/tv_water_last"
-        app:layout_constraintTop_toTopOf="@+id/tv_water_last"
-        app:layout_constraintVertical_bias="0.0" />
-
-    <TextView
-        android:id="@+id/tv_electricity_last"
-        android:layout_width="match_parent"
-        android:layout_height="55dp"
-        android:background="@color/white"
-        android:text="上次用电/度："
-        android:gravity="center_vertical|start"
-        android:textColor="@color/black"
-        android:textSize="16sp"
-        android:paddingLeft="6dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.0"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0.35" />
-
-    <EditText
-        android:id="@+id/et_electricity_last"
-        android:layout_width="250dp"
-        android:layout_height="50dp"
-        android:layout_marginBottom="10dp"
-        android:hint="上一次的电的值"
-        android:inputType="number"
-        app:layout_constraintBottom_toBottomOf="@+id/tv_electricity_last"
-        app:layout_constraintEnd_toEndOf="@+id/tv_electricity_last"
-        app:layout_constraintHorizontal_bias="1.0"
-        app:layout_constraintStart_toStartOf="@+id/tv_electricity_last"
-        app:layout_constraintTop_toTopOf="@+id/tv_electricity_last"
-        app:layout_constraintVertical_bias="0.0" />
-
-    <TextView
-        android:id="@+id/tv_rent_w_e"
-        android:layout_width="match_parent"
-        android:layout_height="55dp"
-        android:background="@color/white"
-        android:gravity="center_vertical|start"
-        android:text="选择水电单位"
-        android:textColor="@color/black"
-        android:textSize="16sp"
-        android:paddingLeft="6dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.0"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0.45" />
-
-    <Spinner
-        android:id="@+id/sp_w_e_choose"
-        android:layout_width="250dp"
-        android:layout_height="30dp"
-        android:layout_marginTop="12dp"
-        android:background="@color/white"
-        app:layout_constraintBottom_toBottomOf="@+id/tv_rent_w_e"
-        app:layout_constraintEnd_toEndOf="@+id/tv_rent_w_e"
-        app:layout_constraintHorizontal_bias="0.872"
-        app:layout_constraintStart_toStartOf="@+id/tv_rent_w_e"
-        app:layout_constraintTop_toTopOf="@+id/tv_rent_w_e"
-        app:layout_constraintVertical_bias="0.076" />
-
-    <Button
-        android:id="@+id/bu_rent_set"
-        android:layout_width="300dp"
         android:layout_height="wrap_content"
-        android:text="@string/add"
-        app:cornerRadius="16dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.45"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0.90" />
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingTop="18dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="32dp">
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+        <TextView
+            style="@style/Text.House_mag.PageTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="录入水电" />
+
+        <TextView
+            style="@style/Text.House_mag.Label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="填写本期与上期读数，自动计算用量与费用" />
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.House_mag.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    style="@style/Text.House_mag.Section"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="选择水电单价" />
+
+                <Spinner
+                    android:id="@+id/sp_w_e_choose"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_upload_placeholder" />
+
+                <TextView
+                    style="@style/Text.House_mag.Section"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:text="本期读数" />
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.House_mag.TextInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:hint="本期用水（吨）">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/et_water"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="numberDecimal"
+                        android:maxLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.House_mag.TextInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:hint="本期用电（度）">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/et_electricity"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="numberDecimal"
+                        android:maxLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <TextView
+                    style="@style/Text.House_mag.Section"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:text="上期读数" />
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.House_mag.TextInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:hint="上次用水（吨）">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/et_water_last"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="numberDecimal"
+                        android:maxLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.House_mag.TextInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:hint="上次用电（度）">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/et_electricity_last"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="numberDecimal"
+                        android:maxLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/bu_rent_set"
+            style="@style/Widget.House_mag.Button"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="20dp"
+            android:text="@string/add"
+            android:textColor="@color/white"
+            app:backgroundTint="@color/primary" />
+    </LinearLayout>
+</ScrollView>

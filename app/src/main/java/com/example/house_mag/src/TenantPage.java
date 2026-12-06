@@ -19,7 +19,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.example.house_mag.R;
 import com.example.house_mag.sql.DatabaseHelper;
 
-import java.sql.Date;
+import java.io.File;
 import java.util.Objects;
 
 
@@ -76,13 +76,12 @@ public class TenantPage extends AppCompatActivity {
             @SuppressLint("Range") String comeDate = cursor.getString(cursor.getColumnIndex("come_date"));
             @SuppressLint("Range") String leaveDate = cursor.getString(cursor.getColumnIndex("leave_date"));
 
-            tvTenantName.setText("姓名：" + tenantName);
-            tvTenantSex.setText("性别：" + tenantSex);
-            tvTenantIdCard.setText("身份证：" + tenantIdCard);
-            tvTenantPhone.setText("电话号码：" + tenantPhone);
-            tvTenantComeDate.setText("入住日期：" + comeDate);
-            if(leaveDate == null) leaveDate = "";
-            tvTenantLeaveDate.setText("退租日期：" + leaveDate);
+            tvTenantName.setText(tenantName);
+            tvTenantSex.setText(tenantSex == null ? "未填写" : tenantSex);
+            tvTenantIdCard.setText(tenantIdCard == null ? "—" : tenantIdCard);
+            tvTenantPhone.setText(tenantPhone == null ? "—" : tenantPhone);
+            tvTenantComeDate.setText(comeDate == null ? "—" : comeDate);
+            tvTenantLeaveDate.setText(leaveDate == null || leaveDate.trim().isEmpty() ? "在租中" : leaveDate);
             setImg(tenantIdCardImgFront, imTenantIdCardFront);
             setImg(tenantIdCardImgBack, imTenantIdCardBack);
             cursor.close();
@@ -123,10 +122,23 @@ public class TenantPage extends AppCompatActivity {
     }
 
     private void setImg(String path, ImageView imageView){
+        // 老数据里可能存在空路径或文件已被清理的情况，这里做好兜底，避免崩溃
+        if (path == null || path.trim().isEmpty()) {
+            imageView.setImageResource(R.drawable.ic_image);
+            return;
+        }
+        if (!new File(path).exists()) {
+            imageView.setImageResource(R.drawable.ic_image);
+            return;
+        }
         BitmapFactory.Options options = new BitmapFactory.Options();
         options.inSampleSize = 2; // 缩小为原图的1/2
         Bitmap scaledBitmap = BitmapFactory.decodeFile(path, options);
-        imageView.setImageBitmap(scaledBitmap);
+        if (scaledBitmap != null) {
+            imageView.setImageBitmap(scaledBitmap);
+        } else {
+            imageView.setImageResource(R.drawable.ic_image);
+        }
     }
 
     @Override

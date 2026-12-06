@@ -78,6 +78,10 @@ public class HouseFragment extends Fragment {
         HouseListCustomAdapter adapter = new HouseListCustomAdapter(HouseFragment.this.getActivity(), list);
         listHouse.setAdapter(adapter);
 
+        if (binding != null) {
+            binding.tvHouseEmpty.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
+        }
+
         cursor.close();
         db.close();
     }

@@ -11,30 +11,40 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 
+/**
+ * 数据库入口。
+ *
+ * <p><b>兼容性约定（重要）：</b>老版本 APK 升级后必须仍能打开同一个数据库。
+ * 因此：</p>
+ * <ul>
+ *     <li>{@link #DATABASE_VERSION} 不随功能迭代随意提升；</li>
+ *     <li>已有表的结构、列名、列顺序一律不改，只允许新建表；</li>
+ *     <li>升级/降级时绝不允许 DROP 或重建已有表，否则老用户数据会丢失。</li>
+ * </ul>
+ */
 public class DatabaseHelper extends SQLiteOpenHelper {
     public static final String DATABASE_NAME = "my_house_database.db";
     public static final int DATABASE_VERSION = 1;
-//    public static final String BACKUP_PATH = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).getAbsolutePath();
 
+    // ==================== 建表语句（与线上老版本完全一致，不可改动字段） ====================
 
-    // 表创建语句
-    private static final String CREATE_TABLE_HOUSE = "CREATE TABLE house (" +
+    private static final String CREATE_TABLE_HOUSE = "CREATE TABLE IF NOT EXISTS house (" +
             "house_id TEXT PRIMARY KEY, " +
             "house_name TEXT UNIQUE, " +
             "room_number INTEGER);";
 
-    private static final String CREATE_TABLE_ROOM = "CREATE TABLE room (" +
+    private static final String CREATE_TABLE_ROOM = "CREATE TABLE IF NOT EXISTS room (" +
             "room_id TEXT PRIMARY KEY, " +
             "room_name TEXT NOT NULL, " +
             "rent REAL);";
 
-    private static final String CREATE_TABLE_HOUSE_AND_ROOM = "CREATE TABLE house_and_room (" +
+    private static final String CREATE_TABLE_HOUSE_AND_ROOM = "CREATE TABLE IF NOT EXISTS house_and_room (" +
             "house_id TEXT, " +
             "room_id TEXT, " +
             "PRIMARY KEY (house_id, room_id)" +
             ");";
 
-    private static final String CREATE_TABLE_TENANT = "CREATE TABLE tenant (" +
+    private static final String CREATE_TABLE_TENANT = "CREATE TABLE IF NOT EXISTS tenant (" +
             "tenant_id TEXT PRIMARY KEY, " +
             "tenant_id_card TEXT UNIQUE, " +
             "tenant_name TEXT NOT NULL, " +
@@ -43,7 +53,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             "tenant_id_card_img_front TEXT, " +
             "tenant_id_card_img_back TEXT);";
 
-    private static final String CREATE_TABLE_ROOM_T_GROUP = "CREATE TABLE room_t_group (" +
+    private static final String CREATE_TABLE_ROOM_T_GROUP = "CREATE TABLE IF NOT EXISTS room_t_group (" +
             "room_id TEXT, " +
             "tenant_id TEXT, " +
             "come_date TEXT NOT NULL, " +
@@ -51,14 +61,14 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             "leave_date TEXT DEFAULT NULL, " +
             "PRIMARY KEY (room_id, tenant_id));";
 
-    private static final String CREATE_TABLE_W_E_TAX = "CREATE TABLE w_e_tax (" +
+    private static final String CREATE_TABLE_W_E_TAX = "CREATE TABLE IF NOT EXISTS w_e_tax (" +
             "tax_id TEXT PRIMARY KEY, " +
             "water_tax REAL NOT NULL, " +
             "water_unit TEXT NOT NULL, " +
             "electricity_tax REAL NOT NULL, " +
             "electricity_unit TEXT NOT NULL);";
 
-    private static final String CREATE_TABLE_ROOM_W_E_TAX = "CREATE TABLE room_w_e_tax (" +
+    private static final String CREATE_TABLE_ROOM_W_E_TAX = "CREATE TABLE IF NOT EXISTS room_w_e_tax (" +
             "room_tax_id TEXT PRIMARY KEY, " +
             "room_id TEXT not null," +
             "tax_id TEXT not null," +
@@ -73,61 +83,76 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             "settlement TEXT not null," +
             "is_charge INTEGER DEFAULT 0);";
 
+    /** 全部建表语句，按原有顺序执行，方便 onCreate / onUpgrade 复用。 */
+    private static final String[] CREATE_STATEMENTS = new String[]{
+            CREATE_TABLE_HOUSE,
+            CREATE_TABLE_ROOM,
+            CREATE_TABLE_HOUSE_AND_ROOM,
+            CREATE_TABLE_TENANT,
+            CREATE_TABLE_ROOM_T_GROUP,
+            CREATE_TABLE_W_E_TAX,
+            CREATE_TABLE_ROOM_W_E_TAX
+    };
+
     public DatabaseHelper(Context context) {
         super(context, DATABASE_NAME, null, DATABASE_VERSION);
     }
 
     @Override
     public void onCreate(SQLiteDatabase db) {
-        db.execSQL(CREATE_TABLE_HOUSE);
-        db.execSQL(CREATE_TABLE_ROOM);
-        db.execSQL(CREATE_TABLE_HOUSE_AND_ROOM);
-        db.execSQL(CREATE_TABLE_TENANT);
-        db.execSQL(CREATE_TABLE_ROOM_T_GROUP);
-        db.execSQL(CREATE_TABLE_W_E_TAX);
-        db.execSQL(CREATE_TABLE_ROOM_W_E_TAX);
+        for (String statement : CREATE_STATEMENTS) {
+            db.execSQL(statement);
+        }
     }
 
+    /**
+     * 只做“增量”升级：补齐缺失的表，绝不删除任何已有数据。
+     * 后续如果要新增表，请把语句追加到 {@link #CREATE_STATEMENTS} 并提升版本号，
+     * 这里会自动补建，老用户的旧数据保持不变。
+     */
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        // 在这里处理数据库版本升级
-        db.execSQL("DROP TABLE IF EXISTS house");
-        db.execSQL("DROP TABLE IF EXISTS room");
-        db.execSQL("DROP TABLE IF EXISTS house_and_room");
-        db.execSQL("DROP TABLE IF EXISTS tenant");
-        db.execSQL("DROP TABLE IF EXISTS room_t_group");
-        db.execSQL("DROP TABLE IF EXISTS w_e_tax");
-        db.execSQL("DROP TABLE IF EXISTS room_w_e_tax");
-        onCreate(db);
+        try {
+            for (String statement : CREATE_STATEMENTS) {
+                db.execSQL(statement);
+            }
+        } catch (Exception e) {
+            Log.e("DatabaseHelper", "onUpgrade failed: " + e.getMessage());
+        }
     }
 
+    /** 用户安装了更低版本的 APK 时，不要抛异常，尽力保持可用。 */
+    @Override
+    public void onDowngrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        // 不做任何破坏性操作
+    }
+
+    /**
+     * 导出数据库到应用外部私有目录（Android/data/包名/files/Download），
+     * 之后通过分享面板发送到微信或文件。
+     */
     public static void exportDatabase(Context context) {
-        try {
-            File dbFile = context.getDatabasePath(DATABASE_NAME);
+        File dbFile = context.getDatabasePath(DATABASE_NAME);
+        File storageDir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+        if (storageDir == null) {
+            Log.e("DatabaseHelper", "external files dir is null, skip export");
+            return;
+        }
+        if (!storageDir.exists() && !storageDir.mkdirs()) {
+            Log.e("DatabaseHelper", "cannot create backup dir");
+            return;
+        }
+        File backupFile = new File(storageDir, DATABASE_NAME);
 
-            File storageDir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
-            File backupFile = new File(storageDir, DATABASE_NAME);
-
-            if (!backupFile.exists()) {
-                backupFile.createNewFile();
-            }
-
-            FileInputStream fis = new FileInputStream(dbFile);
-            FileOutputStream fos = new FileOutputStream(backupFile);
-
-            byte[] buffer = new byte[1024];
+        try (FileInputStream fis = new FileInputStream(dbFile);
+             FileOutputStream fos = new FileOutputStream(backupFile)) {
+            byte[] buffer = new byte[8192];
             int length;
-
             while ((length = fis.read(buffer)) > 0) {
                 fos.write(buffer, 0, length);
             }
-
-            fis.close();
-            fos.close();
-
             Log.d("DatabaseHelper", "Database exported to " + backupFile.getAbsolutePath());
         } catch (IOException e) {
-            e.printStackTrace();
             Log.e("DatabaseHelper", "Error exporting database: " + e.getMessage());
         }
     }

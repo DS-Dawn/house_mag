@@ -13,6 +13,7 @@ import com.example.house_mag.pojo.House;
 import com.example.house_mag.src.RoomList;
 
 import java.util.List;
+import java.util.Locale;
 
 public class HouseListCustomAdapter extends ArrayAdapter<House> {
 
@@ -33,6 +34,7 @@ public class HouseListCustomAdapter extends ArrayAdapter<House> {
             convertView = LayoutInflater.from(context).inflate(R.layout.list_house_item, parent, false);
             holder = new HouseListCustomAdapter.ViewHolder();
             holder.textView = convertView.findViewById(R.id.tv_house_list);
+            holder.roomsView = convertView.findViewById(R.id.tv_house_rooms);
             convertView.setTag(holder);
         } else {
             holder = (HouseListCustomAdapter.ViewHolder) convertView.getTag();
@@ -41,13 +43,19 @@ public class HouseListCustomAdapter extends ArrayAdapter<House> {
         String houseId = items.get(position).getHouseId();
         String houseName = items.get(position).getHouseName();
         Integer roomNumber = items.get(position).getRoomNumber();
-        String str = "房产：" + houseName + "  房间数：" + roomNumber;
-        holder.textView.setText(str);
-        holder.textView.setOnClickListener(view -> {
+        if (roomNumber == null) {
+            roomNumber = 0;
+        }
+
+        holder.textView.setText(houseName);
+        holder.roomsView.setText(String.format(Locale.getDefault(), "共 %d 个房间", roomNumber));
+
+        final int rooms = roomNumber;
+        convertView.setOnClickListener(view -> {
             Intent intent = new Intent(context, RoomList.class);
             intent.putExtra("houseId", houseId);
             intent.putExtra("houseName", houseName);
-            intent.putExtra("roomNumber", roomNumber);
+            intent.putExtra("roomNumber", rooms);
             context.startActivity(intent);
         });
 
@@ -56,5 +64,6 @@ public class HouseListCustomAdapter extends ArrayAdapter<House> {
 
     private static class ViewHolder {
         TextView textView;
+        TextView roomsView;
     }
 }

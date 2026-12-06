@@ -1,0 +1,111 @@
+# 房东工具（house_mag）
+
+一个完全离线运行的房东记账 App：管理房产 / 房间 / 租客，记录收租流水与水电账单，支持导出数据库备份。
+
+- 包名：`com.example.house_mag`
+- 最低版本：Android 9（minSdk 28），目标版本：Android 15（targetSdk 35）
+- 语言：Java + ViewBinding，UI 使用 Material Components
+- 数据库：SQLite（`my_house_database.db`，`DatabaseHelper`）
+
+---
+
+## 1. 项目结构
+
+```
+app/src/main/java/com/example/house_mag/
+├── MainActivity.java            底部导航容器（首页 / 房产）
+├── ui/
+│   ├── home/HomeFragment.java   首页概览：房产数、房间数、在租租客数 + 常用入口
+│   └── house/
+│       ├── HouseFragment.java   房产列表
+│       └── AddHouse.java        添加房产（按楼层 × 每层房间数批量生成房间）
+├── src/                         各业务页面（Activity）
+│   ├── RoomList.java            某房产下的房间列表
+│   ├── RoomPage.java            房间详情：添加租客、收租流水、修改/删除
+│   ├── RoomSet.java             房间名称与租金
+│   ├── HouseSet.java            房产改名 / 删除房产
+│   ├── TenantSet.java           添加租客（含身份证照片上传）
+│   ├── TenantPage.java          租客详情 / 办理退租
+│   ├── RentPage.java            某房间的收租流水列表
+│   ├── RentAdd.java             录入水电用量
+│   ├── RentData.java            单期账单详情（收账、分享、删除）
+│   ├── RentMag.java             房租数据入口页
+│   ├── RentMagData.java         按月统计租金收入
+│   ├── TaxList.java             水电单价列表
+│   ├── TaxSet.java              新增水电单价
+│   ├── TaxMagData.java          按月统计水电支出
+│   └── TenantMagData.java       按房产/房间查找租客
+├── pojo/                        实体类
+├── adapter/                     ListView 适配器
+├── sql/DatabaseHelper.java      建表 / 升级 / 导出数据库
+└── utils/
+    ├── ImagePickerUtil.java     拍照 / 相册 / 微信 / 文件 四合一选图
+    ├── ShareUtils.java          分享数据库备份
+    └── SqlUtil.java / ToolUtils.java
+```
+
+界面资源：`app/src/main/res/layout/`，设计规范集中在
+`res/values/colors.xml`、`res/values/styles.xml`、`res/values/themes.xml`。
+
+---
+
+## 2. 数据库兼容性约定（重要）
+
+> 旧版 APK 升级后必须还能打开同一份数据，所以：
+
+1. **已有表结构一律不改**：不改列名、列类型、列顺序，也不删表。
+2. **只允许新增表**：新增表时把 `CREATE TABLE IF NOT EXISTS ...` 追加到
+   `DatabaseHelper.CREATE_STATEMENTS`，并提升 `DATABASE_VERSION`。
+3. **升级不做破坏性操作**：`onUpgrade()` 只补建缺失的表，绝不 `DROP`；
+   `onDowngrade()` 为空实现，避免用户装回旧版本时崩溃。
+4. 当前版本仍是 `DATABASE_VERSION = 1`，因此老用户升级不会触发任何重建逻辑。
+
+现有表：`house`、`room`、`house_and_room`、`tenant`、`room_t_group`、
+`w_e_tax`、`room_w_e_tax`。
+
+---
+
+## 3. 身份证照片上传（v1.12 重做）
+
+`TenantSet` 页面点击「人像面 / 国徽面」后弹出底部面板，支持四种来源：
+
+| 来源 | 实现 | 说明 |
+| --- | --- | --- |
+| 拍照 | `ActivityResultContracts.TakePicture` + FileProvider | 自动按 EXIF 修正方向 |
+| 相册 | `PickVisualMedia`（Android 13+ 照片选择器，低版本自动回退） | 不再依赖已废弃的 `MediaStore.Images.Media.DATA`，修复 Android 10+ 选图返回空路径导致上传失败的问题 |
+| 从微信中选择 | 查询 MediaStore 中相册名为 `WeiXin / WeChat / 微信 / MicroMsg` 的图片，宫格选择 | 需要相册读取权限；找不到时提示「先在微信中长按图片 → 保存到手机」，并可直接改用文件选择 |
+| 从文件中选择 | `ACTION_OPEN_DOCUMENT`（`image/*`） | 可浏览微信文件夹、下载目录等 |
+
+选中的图片会统一压缩为长边 ≤ 1600px、JPEG 88，并复制到应用私有目录
+`Android/data/com.example.house_mag/files/Pictures/`，数据库只保存绝对路径，
+因此不会出现「URI 权限过期导致图片打不开」的问题。
+
+---
+
+## 4. 构建
+
+```bash
+# Windows
+gradlew.bat assembleDebug
+# 产物：app/build/outputs/apk/debug/app-debug.apk
+```
+
+需要 JDK 11+ 与 Android SDK 35。Gradle 依赖已锁定在
+`gradle/libs.versions.toml`。
+
+---
+
+## 5. 数据备份
+
+首页 →「备份管理」会把数据库复制到
+`Android/data/com.example.house_mag/files/Download/my_house_database.db`，
+然后调起系统分享面板，可发送到微信「文件传输助手」或保存到文件。
+图片不包含在数据库备份里（只在应用目录中）。
+
+---
+
+## 6. 版本
+
+- 1.12（versionCode 2）：UI 全面改版；身份证上传支持相册 / 微信 / 文件；
+  数据库升级改为纯增量；首页增加概览数据。
+- 1.11（versionCode 1）：原始版本。
