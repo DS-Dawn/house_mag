@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
+    <uses-permission android:name="android.permission.MOUNT_UNMOUNT_FILESYSTEMS" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <application
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:requestLegacyExternalStorage="true"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.House_mag"
+        tools:targetApi="31">
+        <activity
+            android:name=".src.TenantMagData"
+            android:exported="false" />
+        <activity
+            android:name=".src.TaxMagData"
+            android:exported="false" />
+        <activity
+            android:name=".src.RentMagData"
+            android:exported="false" />
+        <activity
+            android:name=".src.RentMag"
+            android:exported="false" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="com.example.house_mag.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <activity
+            android:name=".src.TenantPage"
+            android:exported="false" />
+        <activity
+            android:name=".src.RentData"
+            android:exported="false" />
+        <activity
+            android:name=".src.RentAdd"
+            android:exported="false" />
+        <activity
+            android:name=".src.RentPage"
+            android:exported="false" />
+        <activity
+            android:name=".src.HouseSet"
+            android:exported="false" />
+        <activity
+            android:name=".src.RoomSet"
+            android:exported="false" />
+        <activity
+            android:name=".src.TenantSet"
+            android:exported="false" />
+        <activity
+            android:name=".src.RoomPage"
+            android:exported="false" />
+        <activity
+            android:name=".src.RoomList"
+            android:exported="false" />
+        <activity
+            android:name=".src.TaxList"
+            android:exported="false" />
+        <activity
+            android:name=".src.TaxSet"
+            android:exported="false" />
+        <activity
+            android:name=".ui.house.AddHouse"
+            android:exported="false" />
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>

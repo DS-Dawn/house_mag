@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:background="@color/grey"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:id="@+id/addHouse"
+    tools:context=".ui.house.AddHouse">
+
+  <TextView
+      android:id="@+id/tv_add_house_name"
+      android:layout_width="match_parent"
+      android:layout_height="50dp"
+      android:background="@color/white"
+      android:gravity="center_vertical"
+      android:paddingStart='25dp'
+      android:text="@string/house_name"
+      android:textColor="@color/black"
+      android:textStyle="bold"
+      app:layout_constraintBottom_toBottomOf="parent"
+      app:layout_constraintEnd_toEndOf="parent"
+      app:layout_constraintHorizontal_bias="0.0"
+      app:layout_constraintStart_toStartOf="parent"
+      app:layout_constraintTop_toTopOf="parent"
+      app:layout_constraintVertical_bias="0.05"
+      tools:ignore="RtlSymmetry" />
+
+  <EditText
+      android:id="@+id/et_add_house_name"
+      android:layout_width="250dp"
+      android:layout_height="50dp"
+      android:inputType="text"
+      android:hint="@string/add_house_name"
+      app:layout_constraintBottom_toBottomOf="@+id/tv_add_house_name"
+      app:layout_constraintEnd_toEndOf="@+id/tv_add_house_name"
+      app:layout_constraintHorizontal_bias="0.924"
+      app:layout_constraintStart_toStartOf="@+id/tv_add_house_name"
+      app:layout_constraintTop_toTopOf="@+id/tv_add_house_name"
+      app:layout_constraintVertical_bias="0.0" />
+
+  <TextView
+      android:id="@+id/tv_add_floor"
+      android:layout_width="match_parent"
+      android:layout_height="50dp"
+      android:background="@color/white"
+      android:gravity="center_vertical"
+      android:paddingStart='25dp'
+      android:text="@string/floor"
+      android:textColor="@color/black"
+      android:textStyle="bold"
+      app:layout_constraintBottom_toBottomOf="parent"
+      app:layout_constraintEnd_toEndOf="parent"
+      app:layout_constraintHorizontal_bias="0.0"
+      app:layout_constraintStart_toStartOf="parent"
+      app:layout_constraintTop_toTopOf="parent"
+      app:layout_constraintVertical_bias="0.15"
+      tools:ignore="RtlSymmetry" />
+
+  <EditText
+      android:id="@+id/et_add_floor"
+      android:layout_width="250dp"
+      android:layout_height="50dp"
+      android:hint="@string/add_floor"
+      android:inputType="number"
+      app:layout_constraintBottom_toBottomOf="@+id/tv_add_floor"
+      app:layout_constraintEnd_toEndOf="@+id/tv_add_floor"
+      app:layout_constraintHorizontal_bias="0.924"
+      app:layout_constraintStart_toStartOf="@+id/tv_add_floor"
+      app:layout_constraintTop_toTopOf="@+id/tv_add_floor"
+      app:layout_constraintVertical_bias="0.0" />
+
+  <TextView
+      android:id="@+id/tv_add_floor_room"
+      android:layout_width="match_parent"
+      android:layout_height="50dp"
+      android:background="@color/white"
+      android:gravity="center_vertical"
+      android:paddingStart='25dp'
+      android:text="@string/floor_room"
+      android:textColor="@color/black"
+      android:textStyle="bold"
+      app:layout_constraintBottom_toBottomOf="parent"
+      app:layout_constraintEnd_toEndOf="parent"
+      app:layout_constraintHorizontal_bias="0.0"
+      app:layout_constraintStart_toStartOf="parent"
+      app:layout_constraintTop_toTopOf="parent"
+      app:layout_constraintVertical_bias="0.25"
+      tools:ignore="RtlSymmetry" />
+
+  <EditText
+      android:id="@+id/et_add_floor_room"
+      android:layout_width="250dp"
+      android:layout_height="50dp"
+      android:hint="@string/add_floor_room"
+      android:inputType="number"
+      app:layout_constraintBottom_toBottomOf="@+id/tv_add_floor_room"
+      app:layout_constraintEnd_toEndOf="@+id/tv_add_floor_room"
+      app:layout_constraintHorizontal_bias="0.924"
+      app:layout_constraintStart_toStartOf="@+id/tv_add_floor_room"
+      app:layout_constraintTop_toTopOf="@+id/tv_add_floor_room"
+      app:layout_constraintVertical_bias="0.0" />
+
+  <Button
+      android:id="@+id/bu_next"
+      android:layout_width="300dp"
+      android:layout_height="wrap_content"
+      app:cornerRadius="16dp"
+      android:text="@string/finish"
+      app:layout_constraintBottom_toBottomOf="parent"
+      app:layout_constraintEnd_toEndOf="parent"
+      app:layout_constraintHorizontal_bias="0.45"
+      app:layout_constraintStart_toStartOf="parent"
+      app:layout_constraintTop_toTopOf="parent"
+      app:layout_constraintVertical_bias="0.90" />
+
+
+</androidx.constraintlayout.widget.ConstraintLayout>

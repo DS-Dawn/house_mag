@@ -1,0 +1,255 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:background="@color/grey"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:id="@+id/tenantSet"
+    tools:context=".src.TenantSet">
+
+    <TextView
+        android:id="@+id/tv_add_tenant_name"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:background="@color/white"
+        android:gravity="center_vertical"
+        android:paddingStart='20dp'
+        android:text="@string/tenant_name"
+        android:textColor="@color/black"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.0"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.05"
+        tools:ignore="RtlSymmetry" />
+
+    <EditText
+        android:id="@+id/et_add_tenant_name"
+        android:layout_width="280dp"
+        android:layout_height="50dp"
+        android:hint="@string/tenant_name"
+        android:inputType="text"
+        app:layout_constraintBottom_toBottomOf="@+id/tv_add_tenant_name"
+        app:layout_constraintEnd_toEndOf="@+id/tv_add_tenant_name"
+        app:layout_constraintHorizontal_bias="0.924"
+        app:layout_constraintStart_toStartOf="@+id/tv_add_tenant_name"
+        app:layout_constraintTop_toTopOf="@+id/tv_add_tenant_name"
+        app:layout_constraintVertical_bias="0.0" />
+
+    <TextView
+        android:id="@+id/tv_add_id_card"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:background="@color/white"
+        android:gravity="center_vertical"
+        android:paddingStart='20dp'
+        android:text="@string/id_card"
+        android:textColor="@color/black"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.0"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.12"
+        tools:ignore="RtlSymmetry" />
+
+    <EditText
+        android:id="@+id/et_add_id_card"
+        android:layout_width="280dp"
+        android:layout_height="50dp"
+        android:hint="@string/id_card"
+        app:layout_constraintBottom_toBottomOf="@+id/tv_add_id_card"
+        app:layout_constraintEnd_toEndOf="@+id/tv_add_id_card"
+        app:layout_constraintHorizontal_bias="0.924"
+        app:layout_constraintStart_toStartOf="@+id/tv_add_id_card"
+        app:layout_constraintTop_toTopOf="@+id/tv_add_id_card"
+        app:layout_constraintVertical_bias="0.0" />
+
+    <TextView
+        android:id="@+id/tv_add_tenant_phone"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:background="@color/white"
+        android:gravity="center_vertical"
+        android:paddingStart='20dp'
+        android:text="@string/tenant_phone"
+        android:textColor="@color/black"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.0"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.19"
+        tools:ignore="RtlSymmetry" />
+
+    <EditText
+        android:id="@+id/et_add_tenant_phone"
+        android:layout_width="280dp"
+        android:layout_height="50dp"
+        android:hint="@string/tenant_phone"
+        android:inputType="phone"
+        android:maxLength="11"
+        app:layout_constraintBottom_toBottomOf="@+id/tv_add_tenant_phone"
+        app:layout_constraintEnd_toEndOf="@+id/tv_add_tenant_phone"
+        app:layout_constraintHorizontal_bias="0.924"
+        app:layout_constraintStart_toStartOf="@+id/tv_add_tenant_phone"
+        app:layout_constraintTop_toTopOf="@+id/tv_add_tenant_phone"
+        app:layout_constraintVertical_bias="0.0" />
+
+    <TextView
+        android:id="@+id/tv_add_tenant_sex"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:background="@color/white"
+        android:gravity="center_vertical"
+        android:paddingStart='20dp'
+        android:text="@string/tenant_sex"
+        android:textColor="@color/black"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.0"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.26"
+        tools:ignore="RtlSymmetry" />
+
+    <EditText
+        android:id="@+id/et_add_tenant_sex"
+        android:layout_width="280dp"
+        android:layout_height="50dp"
+        android:hint="@string/tenant_sex"
+        android:inputType=""
+        android:maxLength="2"
+        app:layout_constraintBottom_toBottomOf="@+id/tv_add_tenant_sex"
+        app:layout_constraintEnd_toEndOf="@+id/tv_add_tenant_sex"
+        app:layout_constraintHorizontal_bias="0.924"
+        app:layout_constraintStart_toStartOf="@+id/tv_add_tenant_sex"
+        app:layout_constraintTop_toTopOf="@+id/tv_add_tenant_sex"
+        app:layout_constraintVertical_bias="0.0" />
+
+    <TextView
+        android:id="@+id/tv_add_check_in_date"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:background="@color/white"
+        android:gravity="center_vertical"
+        android:paddingStart='20dp'
+        android:text="@string/check_in_date"
+        android:textColor="@color/black"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.0"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.33"
+        tools:ignore="RtlSymmetry" />
+
+    <EditText
+        android:id="@+id/et_add_check_in_date"
+        android:layout_width="280dp"
+        android:layout_height="50dp"
+        android:hint="@string/check_date"
+        android:inputType="date"
+        android:focusable="false"
+        android:clickable="true"
+        app:layout_constraintBottom_toBottomOf="@+id/tv_add_check_in_date"
+        app:layout_constraintEnd_toEndOf="@+id/tv_add_check_in_date"
+        app:layout_constraintHorizontal_bias="0.924"
+        app:layout_constraintStart_toStartOf="@+id/tv_add_check_in_date"
+        app:layout_constraintTop_toTopOf="@+id/tv_add_check_in_date"
+        app:layout_constraintVertical_bias="0.0" />
+
+
+    <TextView
+        android:id="@+id/tv_add_id_card_img"
+        android:layout_width="match_parent"
+        android:layout_height="376dp"
+        android:background="@color/white"
+        android:gravity="center_horizontal|top"
+        android:padding="5dp"
+        android:paddingStart='25dp'
+        android:text="@string/input_id_card_img"
+        android:textColor="@color/black"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.70"
+        tools:ignore="RtlSymmetry" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="@string/front"
+        android:textColor="@color/black"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.0"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.606" />
+
+    <ImageView
+        android:id="@+id/im_id_card_front"
+        android:layout_width="299dp"
+        android:layout_height="122dp"
+        android:clickable="true"
+        android:src="@drawable/ic_image"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.517"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.512" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="@string/back"
+        android:textColor="@color/black"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.0"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.806" />
+
+    <ImageView
+        android:id="@+id/im_id_card_back"
+        android:layout_width="297dp"
+        android:layout_height="126dp"
+        android:clickable="true"
+        android:src="@drawable/ic_image"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.508"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.732" />
+
+    <Button
+        android:id="@+id/bu_tenant_add_set"
+        android:layout_width="300dp"
+        android:layout_height="wrap_content"
+        android:text="@string/finish"
+        app:cornerRadius="16dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.45"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.95" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

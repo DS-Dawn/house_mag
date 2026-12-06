@@ -1,0 +1,54 @@
+<resources>
+    <string name="app_name">房东工具</string>
+    <string name="title_home">首页</string>
+    <string name="title_dashboard">Dashboard</string>
+    <string name="title_house">房产</string>
+    <string name="back_up">备份管理</string>
+
+    <string name="add_house">添加房产</string>
+    <string name="house_name">房产名</string>
+    <string name="add_house_name">输入房产名</string>
+
+    <string name="room_name">房间名</string>
+    <string name="rent">租金</string>
+    <string name="is_charge">设置已收账</string>
+    <string name="rent_flo">租金流水</string>
+    <string name="rent_cl">租金设置</string>
+
+    <string name="add_floor">输入楼层总数</string>
+    <string name="floor">楼层总数</string>
+    <string name="floor_room">每层房间总数</string>
+    <string name="add_floor_room">输入每层房间总数</string>
+
+    <string name="next">下一步</string>
+    <string name="finish">完成</string>
+    <string name="newly">新建</string>
+    <string name="edit">编辑</string>
+    <string name="delete">删除</string>
+    <string name="modify">修改</string>
+    <string name="add">添加</string>
+    <string name="share">分享</string>
+
+    <string name="tenant_add">添加租户</string>
+    <string name="tenant_name">租户名</string>
+    <string name="id_card">身份证</string>
+    <string name="tenant_phone">电话</string>
+    <string name="tenant_sex">性别</string>
+    <string name="check_in_date">入住日期</string>
+
+    <string name="w_e_set">水电设置</string>
+    <string name="rent_mag">房租统计</string>
+    <string name="tax_setting">水电价格设置</string>
+    <string name="water_price">水价格</string>
+    <string name="water_unit">水单位</string>
+    <string name="electricity_prices">电价格</string>
+    <string name="electricity_unit">电单位</string>
+    <string name="check_date">点击选择日期</string>
+    <string name="input_id_card_img">上传身份证图片</string>
+    <string name="front">正面</string>
+    <string name="back">反面</string>
+    <string name="rent_data">房租数据</string>
+    <string name="tax_data">水电数据</string>
+    <string name="tenant_data">租客数据</string>
+    <string name="select_search">选择查找</string>
+</resources>
