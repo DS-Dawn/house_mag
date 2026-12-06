@@ -10,13 +10,13 @@
     <string name="add_house_name">输入房产名</string>
 
     <string name="room_name">房间名</string>
+    <string name="add_room">添加房间</string>
     <string name="rent">租金</string>
     <string name="is_charge">设置已收账</string>
     <string name="rent_flo">租金流水</string>
     <string name="rent_cl">租金设置</string>
 
-    <string name="add_floor">输入楼层总数</string>
-    <string name="floor">楼层总数</string>
+    <string name="add_floor">输入楼层总数</string>    <string name="floor">楼层总数</string>
     <string name="floor_room">每层房间总数</string>
     <string name="add_floor_room">输入每层房间总数</string>
 

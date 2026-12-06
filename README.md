@@ -21,7 +21,7 @@ app/src/main/java/com/example/house_mag/
 │       ├── HouseFragment.java   房产列表
 │       └── AddHouse.java        添加房产（按楼层 × 每层房间数批量生成房间）
 ├── src/                         各业务页面（Activity）
-│   ├── RoomList.java            某房产下的房间列表
+│   ├── RoomList.java            某房产下的房间列表（可添加房间）
 │   ├── RoomPage.java            房间详情：添加租客、收租流水、修改/删除
 │   ├── RoomSet.java             房间名称与租金
 │   ├── HouseSet.java            房产改名 / 删除房产
@@ -163,6 +163,13 @@ backup-info.txt           备份时间、条数、体积，导入前用于预览
 
 ## 7. 版本
 
+- 2.0（versionCode 4）：
+  - 房间列表新增「添加房间」：房间号 + 月租金（选填），
+    房间号在同一房产内查重，并按现有编号自动建议下一间（如 203）；
+  - 新增房间在一个事务里写 `room` 与 `house_and_room`，并按关联关系重算
+    `house.room_number`，房产卡片上的「共 N 个房间」随之更新；
+  - 房间列表显示房间总数，列表为空时给出「点下方添加房间」提示；
+  - 表结构未做任何改动。
 - 1.13（versionCode 3）：
   - 备份管理重做为独立页面：本机数据概览、备份（含 / 不含照片）、
     加载备份（含预览确认）、备份记录（长按删除）；
