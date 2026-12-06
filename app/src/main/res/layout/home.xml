@@ -270,7 +270,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
-                        android:text="当月每间房是否交租、逾期提醒与备注"
+                        android:text="当月每间在租房间是否交租、逾期提醒与备注"
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp" />
                 </LinearLayout>

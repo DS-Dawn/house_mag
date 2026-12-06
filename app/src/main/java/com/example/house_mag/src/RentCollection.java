@@ -39,7 +39,8 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * 收租情况：按自然月核对每间房是否已交租，支持查看逾期租客并添加备注。
+ * 收租情况：按自然月核实在租房间是否已交租，支持查看逾期租客并添加备注。
+ * 空置房间（没有未退租的租约）既不显示也不计入汇总。
  *
  * <p>状态全部由现有表推导（账单 is_charge / 房间租金），备注写入新增的
  * {@code rent_collection} 表，不修改任何旧表结构。</p>
@@ -173,11 +174,12 @@ public class RentCollection extends AppCompatActivity {
                 }
             }
 
+            // 只统计在租房间：没有未退租（is_leave = 0）租约的房间视为空置，不显示也不计入汇总。
             String sql = "SELECT h.house_name, r.room_id, r.room_name, r.rent, t.tenant_name " +
                     "FROM house h " +
                     "JOIN house_and_room hr ON hr.house_id = h.house_id " +
                     "JOIN room r ON r.room_id = hr.room_id " +
-                    "LEFT JOIN room_t_group g ON g.room_id = r.room_id AND g.is_leave = 0 " +
+                    "JOIN room_t_group g ON g.room_id = r.room_id AND g.is_leave = 0 " +
                     "LEFT JOIN tenant t ON t.tenant_id = g.tenant_id " +
                     "GROUP BY r.room_id ORDER BY h.house_name, r.room_name";
             try (Cursor cursor = db.rawQuery(sql, null)) {
@@ -263,7 +265,12 @@ public class RentCollection extends AppCompatActivity {
             shown.sort((a, b) -> Long.compare(b.overdueDays, a.overdueDays));
         }
         adapter.notifyDataSetChanged();
-        tvEmpty.setVisibility(shown.isEmpty() ? View.VISIBLE : View.GONE);
+        if (shown.isEmpty()) {
+            tvEmpty.setText(all.isEmpty() ? "本月没有在租房间" : "没有符合条件的房间");
+            tvEmpty.setVisibility(View.VISIBLE);
+        } else {
+            tvEmpty.setVisibility(View.GONE);
+        }
     }
 
     private void showNoteDialog(CollectionVO vo) {
@@ -272,7 +279,7 @@ public class RentCollection extends AppCompatActivity {
         EditText etNote = view.findViewById(R.id.et_note);
 
         String tenant = (vo.tenantName == null || vo.tenantName.trim().isEmpty())
-                ? "空置中" : vo.tenantName;
+                ? "未登记租客" : vo.tenantName;
         info.setText(String.format(Locale.getDefault(), "%s · %s · %s",
                 vo.houseName, vo.roomName, tenant));
         etNote.setText(vo.note == null ? "" : vo.note);

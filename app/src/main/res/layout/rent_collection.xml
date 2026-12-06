@@ -27,7 +27,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="按自然月核对每间房是否已交租，逾期房间可加备注" />
+            android:text="按自然月核实在租房间的交租情况，逾期可加备注（空置房间不统计）" />
 
         <LinearLayout
             android:layout_width="match_parent"

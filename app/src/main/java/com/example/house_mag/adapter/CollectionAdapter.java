@@ -55,7 +55,7 @@ public class CollectionAdapter extends ArrayAdapter<CollectionVO> {
         CollectionVO vo = items.get(position);
 
         String tenant = (vo.tenantName == null || vo.tenantName.trim().isEmpty())
-                ? "空置中" : vo.tenantName;
+                ? "未登记租客" : vo.tenantName;
         holder.title.setText(String.format(Locale.getDefault(), "%s · %s", vo.roomName, tenant));
 
         String money = String.format(Locale.getDefault(), "¥%,.2f", vo.amount());
