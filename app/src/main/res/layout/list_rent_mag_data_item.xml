@@ -4,10 +4,11 @@
     style="@style/Widget.House_mag.Card"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginStart="16dp"
     android:layout_marginTop="5dp"
-    android:layout_marginEnd="16dp"
-    android:layout_marginBottom="5dp">
+    android:layout_marginBottom="5dp"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -20,8 +21,8 @@
         android:paddingBottom="12dp">
 
         <FrameLayout
-            android:layout_width="38dp"
-            android:layout_height="38dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:background="@drawable/bg_icon_soft">
 
             <ImageView
@@ -39,8 +40,16 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
             android:layout_weight="1"
-            android:text="Item"
+            android:lineSpacingExtra="3dp"
+            android:text="房间 101"
             android:textColor="@color/text_primary"
             android:textSize="14sp" />
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:contentDescription="查看账单"
+            android:src="@drawable/ic_chevron_right"
+            app:tint="@color/text_hint" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

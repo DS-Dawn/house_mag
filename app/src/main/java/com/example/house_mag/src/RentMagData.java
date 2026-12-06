@@ -4,10 +4,8 @@ import static com.example.house_mag.utils.ToolUtils.getNowDate;
 import static com.example.house_mag.utils.ToolUtils.monthTranslation;
 
 import android.annotation.SuppressLint;
-import android.app.DatePickerDialog;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
-import android.icu.util.Calendar;
 import android.os.Bundle;
 import android.view.MenuItem;
 import android.widget.Button;
@@ -20,6 +18,7 @@ import com.example.house_mag.R;
 import com.example.house_mag.adapter.RentMagDataAdapter;
 import com.example.house_mag.pojo.vo.RentMagDataVO;
 import com.example.house_mag.sql.DatabaseHelper;
+import com.example.house_mag.utils.YearMonthPickerDialog;
 
 import java.sql.Date;
 import java.util.ArrayList;
@@ -33,7 +32,11 @@ public class RentMagData extends AppCompatActivity {
     List<RentMagDataVO> list = new ArrayList<>();
     ListView lvShowRentData;
     TextView tvDate;
+    TextView tvAllRent;
+    TextView tvSummary;
     String nowDate;
+    int year;
+    int month;
 
     @SuppressLint("SetTextI18n")
     @Override
@@ -46,61 +49,100 @@ public class RentMagData extends AppCompatActivity {
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         }
 
-        TextView tvAllRent = findViewById(R.id.tv_rent_mag_data_all_rent);
+        tvAllRent = findViewById(R.id.tv_rent_mag_data_all_rent);
         tvDate = findViewById(R.id.tv_rent_mag_data_date);
+        tvSummary = findViewById(R.id.tv_rent_mag_data_summary);
         Button btnSelectDate = findViewById(R.id.btnSelectDate);
         lvShowRentData = findViewById(R.id.lv_show_rent_data_by_date);
 
-        tvAllRent.setText("总收入：¥" + getAllRent());
-        btnSelectDate.setOnClickListener(v -> showYearMonthPicker());
-
         nowDate = getNowDate();
+        year = Integer.parseInt(nowDate.substring(0, 4));
+        month = Integer.parseInt(nowDate.substring(5, 7));
+
+        // 只需要年月，用自定义的年月选择器，比原来的日期弹窗少一步
+        btnSelectDate.setOnClickListener(v -> YearMonthPickerDialog.show(this, year, month, (y, m) -> {
+            year = y;
+            month = m;
+            nowDate = String.format(Locale.getDefault(), "%04d-%02d", y, m);
+            bindMonth();
+        }));
+
+        bindMonth();
+    }
+
+    /** 从账单详情返回后重新统计，避免已收/待收金额还是旧值。 */
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (tvAllRent != null) {
+            bindMonth();
+        }
+    }
+
+    /** 刷新选中月份的概览与列表。 */
+    private void bindMonth() {
         tvDate.setText(monthTranslation(nowDate));
+
+        double[] summary = getMonthSummary(nowDate);
+        double total = summary[0];
+        double charged = summary[1];
+        double pending = summary[2];
+        int count = (int) summary[3];
+
+        tvAllRent.setText("¥" + money(total));
+        tvSummary.setText("已收 " + money(charged)
+                + "  ·  待收 " + money(pending)
+                + "  ·  共 " + count + " 笔\n累计收入 " + money(getAllRent()));
+
         list = getListRentDataByDate(nowDate);
         RentMagDataAdapter adapter = new RentMagDataAdapter(this, list);
         lvShowRentData.setAdapter(adapter);
     }
 
-    private void showYearMonthPicker() {
-        Calendar calendar = Calendar.getInstance();
-        int year = calendar.get(Calendar.YEAR);
-        int month = calendar.get(Calendar.MONTH);
-        int day = calendar.get(Calendar.DAY_OF_MONTH);
+    private String money(double value) {
+        return String.format(Locale.getDefault(), "%,.2f", value);
+    }
 
-        DatePickerDialog datePicker = new DatePickerDialog(this, (view, selectedYear, selectedMonth, selectedDay) -> {
-            nowDate = String.format(Locale.getDefault(),
-                    "%04d-%02d", selectedYear, selectedMonth + 1);
-
-            list = getListRentDataByDate(nowDate);
-            tvDate.setText(monthTranslation(nowDate));
-            RentMagDataAdapter adapter = new RentMagDataAdapter(this, list);
-            lvShowRentData.setAdapter(adapter);
-        }, year, month, day);
-        
-        datePicker.show();
+    /** [合计, 已收, 待收, 笔数] */
+    @SuppressLint("Range")
+    private double[] getMonthSummary(String date) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        String query = "SELECT \n" +
+                "  SUM(total_cost) AS total,\n" +
+                "  SUM(CASE WHEN is_charge = 1 THEN total_cost ELSE 0 END) AS charged,\n" +
+                "  SUM(CASE WHEN is_charge = 0 THEN total_cost ELSE 0 END) AS pending,\n" +
+                "  COUNT(*) AS cnt\n" +
+                "FROM room_w_e_tax WHERE strftime('%Y-%m', settlement) = ?;";
+        double[] result = new double[]{0, 0, 0, 0};
+        try (Cursor cursor = db.rawQuery(query, new String[]{date})) {
+            if (cursor.moveToFirst()) {
+                result[0] = cursor.getDouble(cursor.getColumnIndex("total"));
+                result[1] = cursor.getDouble(cursor.getColumnIndex("charged"));
+                result[2] = cursor.getDouble(cursor.getColumnIndex("pending"));
+                result[3] = cursor.getInt(cursor.getColumnIndex("cnt"));
+            }
+        } finally {
+            db.close();
+        }
+        return result;
     }
 
     @SuppressLint("Range")
-    private Double getAllRent(){
+    private Double getAllRent() {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
-
-        String query = "SELECT \n" +
-                "    SUM(CASE WHEN is_charge = 1 THEN total_cost ELSE 0 END) AS charged_total,\n" +
-                "    SUM(CASE WHEN is_charge = 0 THEN total_cost ELSE 0 END) AS uncharged_total\n" +
-                "FROM room_w_e_tax;";
-
-        @SuppressLint("Recycle") Cursor cursor = db.rawQuery(query, null);
-        double chargedTotal = 0.0;
-        double unchargedTotal = 0.0;
-        if (cursor.moveToFirst()) {
-            chargedTotal = cursor.getDouble(cursor.getColumnIndex("charged_total"));
-            unchargedTotal = cursor.getDouble(cursor.getColumnIndex("uncharged_total"));
+        String query = "SELECT SUM(total_cost) AS total FROM room_w_e_tax;";
+        double total = 0.0;
+        try (Cursor cursor = db.rawQuery(query, null)) {
+            if (cursor.moveToFirst()) {
+                total = cursor.getDouble(cursor.getColumnIndex("total"));
+            }
+        } finally {
+            db.close();
         }
-        db.close();
-        return chargedTotal + unchargedTotal;
+        return total;
     }
 
-    private List<RentMagDataVO> getListRentDataByDate(String date){
+    private List<RentMagDataVO> getListRentDataByDate(String date) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
 
         List<RentMagDataVO> list = new ArrayList<>();
@@ -122,7 +164,7 @@ public class RentMagData extends AppCompatActivity {
                 RentMagDataVO rentMagDataVO = new RentMagDataVO(roomTaxId, roomId, roomName, rent,
                         waterPrice, electricityPrice, totalCost, settlement, isCharge);
                 list.add(rentMagDataVO);
-            }while (cursor.moveToNext());
+            } while (cursor.moveToNext());
         }
 
         db.close();

@@ -109,10 +109,14 @@ public class TenantPage extends AppCompatActivity {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
 
         try {
-            String sql = "UPDATE room_t_group SET is_leave = 1 WHERE tenant_id = ?;";
+            // 退租时同时记录退租日期，租客详情里才不会是「在租中」
+            String leaveDate = new java.text.SimpleDateFormat("yyyy-MM-dd",
+                    java.util.Locale.getDefault()).format(new java.util.Date());
+            String sql = "UPDATE room_t_group SET is_leave = 1, leave_date = ? WHERE tenant_id = ?;";
             SQLiteStatement statement = db.compileStatement(sql);
 
-            statement.bindString(1, tenantId);
+            statement.bindString(1, leaveDate);
+            statement.bindString(2, tenantId);
             statement.execute();
             statement.close();
         } finally {
