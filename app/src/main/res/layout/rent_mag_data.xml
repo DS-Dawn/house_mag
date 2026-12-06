@@ -53,15 +53,7 @@
             android:textSize="12sp" />
     </LinearLayout>
 
-    <TextView
-        style="@style/Text.House_mag.Section"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="24dp"
-        android:layout_marginTop="20dp"
-        android:layout_marginBottom="4dp"
-        android:text="本月账单" />
-
+    <!-- 列表第一项是「年度统计 + 本月账单」的列表头，见 view_rent_mag_year_stats.xml -->
     <ListView
         android:id="@+id/lv_show_rent_data_by_date"
         android:layout_width="match_parent"
