@@ -54,23 +54,42 @@ app/src/main/java/com/example/house_mag/
 
 ## 2. 数据库兼容性约定（重要）
 
-> 旧版 APK 升级后必须还能打开同一份数据，所以：
+> 旧版 APK 和新版 APK 必须都能打开同一份数据，所以：
 
 1. **已有表结构一律不改**：不改列名、列类型、列顺序，也不删表。
 2. **只允许新增表**：新增表时把 `CREATE TABLE IF NOT EXISTS ...` 追加到
-   `DatabaseHelper.CREATE_STATEMENTS`，并提升 `DATABASE_VERSION`。
+   `DatabaseHelper.CREATE_STATEMENTS` 即可，**`DATABASE_VERSION` 保持 1，不要上调**。
 3. **升级不做破坏性操作**：`onUpgrade()` 只补建缺失的表，绝不 `DROP`；
-   `onDowngrade()` 为空实现，避免用户装回旧版本时崩溃。
-4. 当前版本 `DATABASE_VERSION = 3`，升级只会补建缺失的新表，不会重建任何旧表。
+   `onDowngrade()` 为空实现；`onOpen()` 每次打开时幂等补建缺失的新表。
+4. 当前 `DATABASE_VERSION = 1`。把版本号固定住是有意为之：
+   老 APK 没有重写 `onDowngrade()`，一旦库版本被写成 3，装回旧 APK 会直接抛
+   `SQLiteException: Can't downgrade database from version 3 to 1` 而无法启动。
+   固定在 1 之后，旧库 → 新 App（自动补 3 张新表）、新库 → 旧 APK（版本相同、
+   旧代码只读它认识的 7 张表）两个方向都能正常打开，数据不会丢。
 
 现有表：`house`、`room`、`house_and_room`、`tenant`、`room_t_group`、
 `w_e_tax`、`room_w_e_tax`（**结构与 v1 完全一致，一列未动**），以及后来追加的新表：
 
-| 版本 | 新增表 | 用途 |
-| --- | --- | --- |
-| v2 | `rent_collection` | 收租备注，主键 `room_id + period` |
-| v3 | `collection_due` | 每个月的缴费日基准（默认 5 号，可改成 14 号等），主键 `period` |
-| v3 | `tenant_profile` | 租客补充信息（月租金 / 押金 / 备注），主键 `tenant_id` |
+| 表 | 用途 |
+| --- | --- |
+| `rent_collection` | 收租备注，主键 `room_id + period` |
+| `collection_due` | 每个月的缴费日基准（默认 5 号，可改成 14 号等），主键 `period` |
+| `tenant_profile` | 租客补充信息（月租金 / 押金 / 备注），主键 `tenant_id` |
+
+### 老数据（v1）升到新版后的表现
+
+v1 的 7 张表和新版完全一致，直接用新版打开即可，不需要导出导入。实测过的差异：
+
+- 新表（收租备注 / 缴费日 / 租客月租押金备注）为空：租客详情的「月租金 / 押金 /
+  备注」显示「—」，编辑一次就会写入；「本月缴费日」按默认 5 号计算。
+- v1 退租只写 `is_leave = 1`、不写 `leave_date`：详情页「退租日期」显示「已退租」。
+- v1 允许同一房产下房间重名：老数据里的两条同名房间仍各自独立，
+  但新版「添加房间」会把同名当成已存在而拒绝再加。
+- `house.room_number` 是 v1 维护的计数器，可能和实际房间数不一致：
+  房产卡显示「共 5 个房间」、房间列表按关联统计显示「4 间」。
+  新版添加房间会按实际关联重算这个字段，之后两边就一致了。
+- 身份证照片存在 `Android/data/<包名>/files/Pictures`，路径是绝对路径：
+  只要文件还在就能显示；只导入 `.db` 不导照片时会显示占位图（新版编辑页可重新上传）。
 
 ---
 
@@ -187,7 +206,9 @@ backup-info.txt           备份时间、条数、体积，导入前用于预览
 
 ## 8. 版本
 
-- 2.0（versionCode 9）：
+- 2.0（versionCode 10）：
+  - 数据库版本号固定为 1，新表改为打开时幂等补建：升级到新版后即便再装回旧 APK
+    也不会因 `onDowngrade` 抛 `Can't downgrade database` 而打不开；
   - 房租数据页新增「年度统计」：当年合计、已收 / 待收 / 笔数，以及 12 个月柱状图
     （选中月份高亮，有账单的月份浅青、空的留一条灰线）；点年份标签可切换年份，
     切换时自动跳到该年最后一个有账单的月份；

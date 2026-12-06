@@ -18,8 +18,25 @@ import android.util.Log;
  */
 public class DatabaseHelper extends SQLiteOpenHelper {
     public static final String DATABASE_NAME = "my_house_database.db";
-    /** v2 新增 rent_collection；v3 新增 collection_due / tenant_profile，原有表结构一律不动。 */
-    public static final int DATABASE_VERSION = 3;
+    /**
+     * 数据库版本号<b>固定为 1，不再上调</b>。
+     *
+     * <p>原因是：老版本 APK 里 {@link SQLiteOpenHelper#onDowngrade} 没有重写，
+     * 默认实现会直接抛 {@code Can't downgrade database from version 3 to 1}，
+     * 也就是「新版用过之后，再装回旧版 APK 会打不开、直接崩」。
+     * 现在版本号永远是 1，新表改成在 {@link #onOpen(SQLiteDatabase)} 里用
+     * {@code CREATE TABLE IF NOT EXISTS} 补建，于是：</p>
+     * <ul>
+     *     <li>旧库（版本 1，只有 7 张表）→ 新 App 打开时自动补建 3 张新表；</li>
+     *     <li>新库（版本 1，10 张表）→ 旧 APK 打开时版本相同，不触发降级，
+     *         旧代码只读它认识的 7 张表，照常使用；</li>
+     *     <li>已经被老版本逻辑写成版本 3 的库 → 新 App 会把版本号改回 1，
+     *         之后再装旧 APK 也不会崩。</li>
+     * </ul>
+     * <p>结论：新增表不需要动版本号，只要把建表语句追加到
+     * {@link #CREATE_STATEMENTS} 即可。</p>
+     */
+    public static final int DATABASE_VERSION = 1;
 
     // ==================== 建表语句（与线上老版本完全一致，不可改动字段） ====================
 
@@ -118,32 +135,50 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         super(context, DATABASE_NAME, null, DATABASE_VERSION);
     }
 
+    /** 本进程内只需要补建一次表结构。 */
+    private static volatile boolean schemaReady = false;
+
     @Override
     public void onCreate(SQLiteDatabase db) {
-        for (String statement : CREATE_STATEMENTS) {
-            db.execSQL(statement);
-        }
+        createAll(db);
     }
 
     /**
      * 只做“增量”升级：补齐缺失的表，绝不删除任何已有数据。
-     * 后续如果要新增表，请把语句追加到 {@link #CREATE_STATEMENTS} 并提升版本号，
-     * 这里会自动补建，老用户的旧数据保持不变。
+     * 后续如果要新增表，把建表语句追加到 {@link #CREATE_STATEMENTS} 即可，
+     * 版本号不用动，{@link #onOpen(SQLiteDatabase)} 会负责补建。
      */
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        try {
-            for (String statement : CREATE_STATEMENTS) {
-                db.execSQL(statement);
-            }
-        } catch (Exception e) {
-            Log.e("DatabaseHelper", "onUpgrade failed: " + e.getMessage());
-        }
+        createAll(db);
     }
 
     /** 用户安装了更低版本的 APK 时，不要抛异常，尽力保持可用。 */
     @Override
     public void onDowngrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        // 不做任何破坏性操作
+        // 不做任何破坏性操作；版本号会被 SQLiteOpenHelper 改回 1
+        schemaReady = false;
+    }
+
+    /**
+     * 每次打开数据库时确认新表存在（{@code CREATE TABLE IF NOT EXISTS} 是幂等的）。
+     * 这样老用户不用升级版本号也能用上新功能，旧版 APK 也不会因为版本不匹配而崩。
+     */
+    @Override
+    public void onOpen(SQLiteDatabase db) {
+        super.onOpen(db);
+        if (schemaReady) return;
+        createAll(db);
+        schemaReady = true;
+    }
+
+    private void createAll(SQLiteDatabase db) {
+        try {
+            for (String statement : CREATE_STATEMENTS) {
+                db.execSQL(statement);
+            }
+        } catch (Exception e) {
+            Log.e("DatabaseHelper", "create tables failed: " + e.getMessage());
+        }
     }
 }
