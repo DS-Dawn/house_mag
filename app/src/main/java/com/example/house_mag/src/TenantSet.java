@@ -8,7 +8,9 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.icu.util.Calendar;
 import android.os.Bundle;
+import android.text.Editable;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.ArrayAdapter;
@@ -25,6 +27,7 @@ import com.example.house_mag.utils.ImagePickerUtil;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputLayout;
 
+import java.io.File;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
@@ -62,18 +65,29 @@ public class TenantSet extends AppCompatActivity {
 
     private String roomId;
 
+    /** 为空表示「添加租客」；有值表示「修改租客信息」。 */
+    private String tenantId;
+    /** 编辑时展示的那条租约，保存时只改这一条，不动历史记录。 */
+    private String editRoomId;
+    private String editComeDate;
+
+    private TextView tvPhotoRequired;
+    private TextView buSave;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.tenant_set);
 
-        Objects.requireNonNull(getSupportActionBar()).setTitle("租客添加");
+        roomId = getIntent().getStringExtra("roomId");
+        tenantId = getIntent().getStringExtra("tenantId");
+        boolean editMode = !TextUtils.isEmpty(tenantId);
+
+        Objects.requireNonNull(getSupportActionBar()).setTitle(editMode ? "修改租客信息" : "租客添加");
         // 显示返回按钮
         if (getSupportActionBar() != null) {
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         }
-
-        roomId = getIntent().getStringExtra("roomId");
 
         DatabaseHelper dbHelper = new DatabaseHelper(TenantSet.this);
         db = dbHelper.getWritableDatabase();
@@ -95,18 +109,38 @@ public class TenantSet extends AppCompatActivity {
         etTenantNote = findViewById(R.id.et_tenant_note);
         tvRoom = findViewById(R.id.tv_tenant_set_room);
 
-        prefillFromRoom();
-
         imIdCardFront = findViewById(R.id.im_id_card_front);
         imIdCardBack = findViewById(R.id.im_id_card_back);
         frontHint = findViewById(R.id.fl_front_hint);
         backHint = findViewById(R.id.fl_back_hint);
+
+        TextView tvTitle = findViewById(R.id.tv_tenant_set_title);
+        tvPhotoRequired = findViewById(R.id.tv_photo_required);
+        buSave = findViewById(R.id.bu_tenant_add_set);
+        if (editMode) {
+            tvTitle.setText("修改租客信息");
+            buSave.setText("保存修改");
+            // 编辑时照片可以不重新上传，去掉「必填」标记
+            tvPhotoRequired.setVisibility(View.GONE);
+        }
 
         // 性别使用下拉选择，避免手输错别字
         String[] sexItems = new String[]{"男", "女"};
         ArrayAdapter<String> sexAdapter = new ArrayAdapter<>(this,
                 android.R.layout.simple_list_item_1, sexItems);
         ((MaterialAutoCompleteTextView) etTenantSex).setAdapter(sexAdapter);
+
+        if (editMode) {
+            prefillFromTenant();
+        } else {
+            prefillFromRoom();
+        }
+
+        // 改内容时自动清掉上一次的红色提示，避免提示一直挂在输入框下面
+        clearErrorOnInput(tilName, etTenantName);
+        clearErrorOnInput(tilIdCard, etIdCard);
+        clearErrorOnInput(tilPhone, etTenantPhone);
+        clearErrorOnInput(tilSex, etTenantSex);
 
         // 选图工具：拍照 / 相册 / 微信 / 文件
         picker = new ImagePickerUtil(this, path -> applyImage(path));
@@ -171,6 +205,84 @@ public class TenantSet extends AppCompatActivity {
         }
     }
 
+    /** 编辑模式：把已有的租客 / 费用 / 当前租约回填到表单。 */
+    private void prefillFromTenant() {
+        try (Cursor cursor = db.rawQuery(
+                "SELECT tenant_name, tenant_sex, tenant_phone, tenant_id_card, " +
+                        "tenant_id_card_img_front, tenant_id_card_img_back " +
+                        "FROM tenant WHERE tenant_id = ?", new String[]{tenantId})) {
+            if (cursor.moveToFirst()) {
+                etTenantName.setText(nz(cursor.getString(0)));
+                etTenantSex.setText(nz(cursor.getString(1)));
+                etTenantPhone.setText(nz(cursor.getString(2)));
+                etIdCard.setText(nz(cursor.getString(3)));
+                imIdCardFrontPath = cursor.getString(4);
+                imIdCardBackPath = cursor.getString(5);
+                showSavedImage(imIdCardFrontPath, imIdCardFront, frontHint);
+                showSavedImage(imIdCardBackPath, imIdCardBack, backHint);
+            }
+        }
+
+        boolean hasRent = false;
+        try (Cursor profile = db.rawQuery("SELECT monthly_rent, deposit, note " +
+                "FROM tenant_profile WHERE tenant_id = ?", new String[]{tenantId})) {
+            if (profile.moveToFirst()) {
+                if (!profile.isNull(0)) {
+                    etTenantRent.setText(numberText(profile.getDouble(0)));
+                    hasRent = true;
+                }
+                if (!profile.isNull(1)) {
+                    etTenantDeposit.setText(numberText(profile.getDouble(1)));
+                }
+                etTenantNote.setText(nz(profile.getString(2)));
+            }
+        }
+
+        // 优先回填仍在租的那条租约；都退租了就回填最近一条
+        String sql = "SELECT rtg.room_id, rtg.come_date, r.room_name, r.rent " +
+                "FROM room_t_group rtg LEFT JOIN room r ON r.room_id = rtg.room_id " +
+                "WHERE rtg.tenant_id = ? " +
+                "ORDER BY IFNULL(rtg.is_leave, 1) ASC, rtg.come_date DESC LIMIT 1;";
+        try (Cursor lease = db.rawQuery(sql, new String[]{tenantId})) {
+            if (lease.moveToFirst()) {
+                editRoomId = lease.getString(0);
+                editComeDate = lease.getString(1);
+                String roomName = lease.getString(2);
+                etAddCheckInDate.setText(nz(editComeDate));
+                if (!TextUtils.isEmpty(roomName)) {
+                    tvRoom.setText("房间 " + roomName);
+                }
+                // 没有单独记录月租金时，沿用房间租金，方便房东直接改
+                if (!hasRent && !lease.isNull(3)) {
+                    double rent = lease.getDouble(3);
+                    if (rent > 0) {
+                        etTenantRent.setText(numberText(rent));
+                    }
+                }
+            }
+        }
+    }
+
+    /** 回填历史照片：文件还在就显示，文件丢了就保留路径并提示重新上传。 */
+    private void showSavedImage(String path, ImageView imageView, View hint) {
+        if (TextUtils.isEmpty(path) || !new File(path).exists()) {
+            return;
+        }
+        imageView.setImageBitmap(loadPreview(path));
+        hint.setVisibility(View.GONE);
+    }
+
+    /** 金额去掉多余的小数位：600.0 显示成 600。 */
+    private String numberText(double value) {
+        return value == Math.floor(value) && !Double.isInfinite(value)
+                ? String.valueOf((long) value)
+                : String.valueOf(value);
+    }
+
+    private String nz(String value) {
+        return value == null ? "" : value;
+    }
+
     private void showDatePicker() {
         Calendar calendar = Calendar.getInstance();
         int year = calendar.get(Calendar.YEAR);
@@ -214,6 +326,7 @@ public class TenantSet extends AppCompatActivity {
         String tenantPhone = text(etTenantPhone);
         String tenantSex = text(etTenantSex);
         String comeDate = text(etAddCheckInDate);
+        boolean editMode = !TextUtils.isEmpty(tenantId);
 
         boolean valid = check(tilName, tenantName, "请输入租客姓名");
         valid &= check(tilIdCard, idCard, "请输入身份证号");
@@ -222,37 +335,52 @@ public class TenantSet extends AppCompatActivity {
         valid &= check(tilDate, comeDate, "请选择入住日期");
         if (!valid) return;
 
-        if (TextUtils.isEmpty(imIdCardFrontPath) || TextUtils.isEmpty(imIdCardBackPath)) {
+        // 编辑时照片可以不重新上传，沿用原来的图
+        if (!editMode && (TextUtils.isEmpty(imIdCardFrontPath)
+                || TextUtils.isEmpty(imIdCardBackPath))) {
             Toast.makeText(this, "请上传身份证正反面照片", Toast.LENGTH_SHORT).show();
             return;
         }
-        if (roomId == null) {
+        if (!editMode && roomId == null) {
             Toast.makeText(this, "房间信息缺失，请返回重试", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        String tenantId = UUID.randomUUID().toString();
+        String updatedAt = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm",
+                Locale.getDefault()).format(new java.util.Date());
         String rentText = text(etTenantRent);
         String depositText = text(etTenantDeposit);
         String note = text(etTenantNote);
-        String updatedAt = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm",
-                Locale.getDefault()).format(new java.util.Date());
+
+        if (editMode) {
+            updateTenant(tenantName, idCard, tenantPhone, tenantSex, comeDate,
+                    rentText, depositText, note, updatedAt);
+        } else {
+            insertTenant(tenantName, idCard, tenantPhone, tenantSex, comeDate,
+                    rentText, depositText, note, updatedAt);
+        }
+    }
+
+    private void insertTenant(String tenantName, String idCard, String tenantPhone,
+                              String tenantSex, String comeDate, String rentText,
+                              String depositText, String note, String updatedAt) {
+        String newTenantId = UUID.randomUUID().toString();
 
         db.beginTransaction();
         try {
             db.execSQL("INSERT INTO tenant (tenant_id, tenant_id_card, tenant_name, tenant_sex, " +
                             "tenant_phone, tenant_id_card_img_front, tenant_id_card_img_back) " +
                             "VALUES (?, ?, ?, ?, ?, ?, ?);",
-                    new Object[]{tenantId, idCard, tenantName, tenantSex, tenantPhone,
+                    new Object[]{newTenantId, idCard, tenantName, tenantSex, tenantPhone,
                             imIdCardFrontPath, imIdCardBackPath});
 
             db.execSQL("INSERT INTO room_t_group (room_id, tenant_id, come_date) VALUES (?, ?, ?);",
-                    new Object[]{roomId, tenantId, comeDate});
+                    new Object[]{roomId, newTenantId, comeDate});
 
             // 月租金 / 押金 / 备注存在新增的 tenant_profile 表，不动 tenant 表结构
             db.execSQL("INSERT INTO tenant_profile (tenant_id, monthly_rent, deposit, note, updated_at) " +
                             "VALUES (?, ?, ?, ?, ?);",
-                    new Object[]{tenantId, toDouble(rentText), toDouble(depositText), note, updatedAt});
+                    new Object[]{newTenantId, toDouble(rentText), toDouble(depositText), note, updatedAt});
 
             db.setTransactionSuccessful();
             Toast.makeText(this, "租客添加成功", Toast.LENGTH_SHORT).show();
@@ -264,6 +392,81 @@ public class TenantSet extends AppCompatActivity {
         } finally {
             db.endTransaction();
         }
+    }
+
+    /**
+     * 修改租客：只改这一个租客的记录，不动表结构。
+     *
+     * <p>入住日期只更新详情页展示的那一条租约（room_id + 原入住日期定位），
+     * 换过房间的历史租约不会被一起改掉。</p>
+     */
+    private void updateTenant(String tenantName, String idCard, String tenantPhone,
+                              String tenantSex, String comeDate, String rentText,
+                              String depositText, String note, String updatedAt) {
+        if (idCardUsedByOther(idCard)) {
+            tilIdCard.setError("该身份证号已被其他租客使用");
+            Toast.makeText(this, "该身份证号已被其他租客使用", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        db.beginTransaction();
+        try {
+            db.execSQL("UPDATE tenant SET tenant_id_card = ?, tenant_name = ?, tenant_sex = ?, " +
+                            "tenant_phone = ?, tenant_id_card_img_front = ?, " +
+                            "tenant_id_card_img_back = ? WHERE tenant_id = ?;",
+                    new Object[]{idCard, tenantName, tenantSex, tenantPhone,
+                            imIdCardFrontPath, imIdCardBackPath, tenantId});
+
+            db.execSQL("INSERT OR REPLACE INTO tenant_profile " +
+                            "(tenant_id, monthly_rent, deposit, note, updated_at) " +
+                            "VALUES (?, ?, ?, ?, ?);",
+                    new Object[]{tenantId, toDouble(rentText), toDouble(depositText), note, updatedAt});
+
+            if (!TextUtils.isEmpty(editRoomId) && !TextUtils.isEmpty(editComeDate)
+                    && !comeDate.equals(editComeDate)) {
+                db.execSQL("UPDATE room_t_group SET come_date = ? " +
+                                "WHERE tenant_id = ? AND room_id = ? AND come_date = ?;",
+                        new Object[]{comeDate, tenantId, editRoomId, editComeDate});
+                editComeDate = comeDate;
+            }
+
+            db.setTransactionSuccessful();
+            Toast.makeText(this, "租客信息已更新", Toast.LENGTH_SHORT).show();
+            finish();
+        } catch (SQLiteConstraintException e) {
+            Toast.makeText(this, "该身份证号已被其他租客使用", Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "保存失败，请重试", Toast.LENGTH_LONG).show();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    /** 身份证号唯一：修改时要排除租客自己。 */
+    private boolean idCardUsedByOther(String idCard) {
+        if (TextUtils.isEmpty(idCard)) return false;
+        try (Cursor cursor = db.rawQuery(
+                "SELECT tenant_id FROM tenant WHERE tenant_id_card = ? AND tenant_id <> ?",
+                new String[]{idCard, tenantId})) {
+            return cursor.moveToFirst();
+        }
+    }
+
+    private void clearErrorOnInput(TextInputLayout layout, EditText editText) {
+        editText.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                layout.setError(null);
+            }
+        });
     }
 
     /** 空字符串转成 null，方便数据库里区分「没填」和「0」。 */

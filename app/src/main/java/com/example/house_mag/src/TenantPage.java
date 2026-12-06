@@ -9,23 +9,50 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.os.Bundle;
 import android.view.MenuItem;
-import android.widget.Button;
+import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 
 import com.example.house_mag.R;
 import com.example.house_mag.sql.DatabaseHelper;
 
 import java.io.File;
+import java.util.Locale;
 import java.util.Objects;
 
 
+/**
+ * 租客详情。
+ *
+ * <p>支持「修改信息」：跳到 {@link TenantSet} 的编辑模式，保存后回到本页会自动刷新。
+ * 已经退租的租客不再显示「办理退租」按钮，只保留「修改信息」。</p>
+ */
 public class TenantPage extends AppCompatActivity {
 
-    @SuppressLint("SetTextI18n")
+    private DatabaseHelper dbHelper;
+    private String tenantId;
+
+    private TextView tvTenantName;
+    private TextView tvTenantSex;
+    private TextView tvTenantStatus;
+    private TextView tvTenantIdCard;
+    private TextView tvTenantPhone;
+    private TextView tvTenantComeDate;
+    private TextView tvTenantLeaveDate;
+    private TextView tvTenantRent;
+    private TextView tvTenantDeposit;
+    private TextView tvTenantNote;
+    private ImageView imTenantIdCardFront;
+    private ImageView imTenantIdCardBack;
+    private View buEditTenant;
+    private View buDelTenant;
+    private View spaceActions;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -37,60 +64,91 @@ public class TenantPage extends AppCompatActivity {
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         }
 
-        DatabaseHelper dbHelper = new DatabaseHelper(TenantPage.this);
-        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        dbHelper = new DatabaseHelper(TenantPage.this);
+        tenantId = getIntent().getStringExtra("tenantId");
 
-        Intent intent = getIntent();
-        String tenantId = intent.getStringExtra("tenantId");
+        tvTenantName = findViewById(R.id.tv_tenant_name);
+        tvTenantSex = findViewById(R.id.tv_tenant_sex);
+        tvTenantStatus = findViewById(R.id.tv_tenant_status);
+        tvTenantIdCard = findViewById(R.id.tv_tenant_id_card);
+        tvTenantPhone = findViewById(R.id.tv_tenant_phone);
+        tvTenantComeDate = findViewById(R.id.tv_tenant_come_date);
+        tvTenantLeaveDate = findViewById(R.id.tv_tenant_leave_date);
+        tvTenantRent = findViewById(R.id.tv_tenant_rent);
+        tvTenantDeposit = findViewById(R.id.tv_tenant_deposit);
+        tvTenantNote = findViewById(R.id.tv_tenant_note);
+        imTenantIdCardFront = findViewById(R.id.im_tenant_id_card_front);
+        imTenantIdCardBack = findViewById(R.id.im_tenant_id_card_back);
+        buEditTenant = findViewById(R.id.bu_edit_tenant);
+        buDelTenant = findViewById(R.id.bu_del_tenant);
+        spaceActions = findViewById(R.id.space_tenant_actions);
 
-        TextView tvTenantName = findViewById(R.id.tv_tenant_name);
-        TextView tvTenantSex = findViewById(R.id.tv_tenant_sex);
-        TextView tvTenantIdCard = findViewById(R.id.tv_tenant_id_card);
-        TextView tvTenantPhone = findViewById(R.id.tv_tenant_phone);
-        TextView tvTenantComeDate = findViewById(R.id.tv_tenant_come_date);
-        TextView tvTenantLeaveDate = findViewById(R.id.tv_tenant_leave_date);
-        TextView tvTenantRent = findViewById(R.id.tv_tenant_rent);
-        TextView tvTenantDeposit = findViewById(R.id.tv_tenant_deposit);
-        TextView tvTenantNote = findViewById(R.id.tv_tenant_note);
-        Button buDelTenant = findViewById(R.id.bu_del_tenant);
-        ImageView imTenantIdCardFront = findViewById(R.id.im_tenant_id_card_front);
-        ImageView imTenantIdCardBack = findViewById(R.id.im_tenant_id_card_back);
-
-        buDelTenant.setOnClickListener(view -> {
-            showConfirmationDialog(tenantId);
+        // 修改信息：带上 tenantId 进入同一个表单的编辑模式
+        buEditTenant.setOnClickListener(view -> {
+            Intent intent = new Intent(TenantPage.this, TenantSet.class);
+            intent.putExtra("tenantId", tenantId);
+            startActivity(intent);
         });
 
-        String sql = "SELECT t.tenant_id, tenant_id_card, tenant_name, tenant_sex, \n" +
-                "       tenant_phone, tenant_id_card_img_front, tenant_id_card_img_back,\n" +
-                "       rtg.come_date, rtg.leave_date\n" +
-                "FROM room_t_group rtg, tenant t\n" +
-                "WHERE rtg.tenant_id = t.tenant_id and t.tenant_id = ?;";
-        Cursor cursor = db.rawQuery(sql, new String[]{tenantId});
-//        Cursor cursor = db.query("tenant", null, "tenant_id = ?",
-//                new String[]{tenantId}, null, null, null);
+        buDelTenant.setOnClickListener(view -> showConfirmationDialog(tenantId));
+    }
 
-        if (cursor.moveToFirst()) {
-            @SuppressLint("Range") String tenantName = cursor.getString(cursor.getColumnIndex("tenant_name"));
-            @SuppressLint("Range") String tenantSex = cursor.getString(cursor.getColumnIndex("tenant_sex"));
-            @SuppressLint("Range") String tenantIdCard = cursor.getString(cursor.getColumnIndex("tenant_id_card"));
-            @SuppressLint("Range") String tenantPhone = cursor.getString(cursor.getColumnIndex("tenant_phone"));
-            @SuppressLint("Range") String tenantIdCardImgFront = cursor.getString(cursor.getColumnIndex("tenant_id_card_img_front"));
-            @SuppressLint("Range") String tenantIdCardImgBack = cursor.getString(cursor.getColumnIndex("tenant_id_card_img_back"));
-            @SuppressLint("Range") String comeDate = cursor.getString(cursor.getColumnIndex("come_date"));
-            @SuppressLint("Range") String leaveDate = cursor.getString(cursor.getColumnIndex("leave_date"));
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // 从修改页回来要能看到新数据，所以放进 onResume
+        loadData();
+    }
 
-            tvTenantName.setText(tenantName);
-            tvTenantSex.setText(tenantSex == null ? "未填写" : tenantSex);
-            tvTenantIdCard.setText(tenantIdCard == null ? "—" : tenantIdCard);
-            tvTenantPhone.setText(tenantPhone == null ? "—" : tenantPhone);
-            tvTenantComeDate.setText(comeDate == null ? "—" : comeDate);
-            tvTenantLeaveDate.setText(leaveDate == null || leaveDate.trim().isEmpty() ? "在租中" : leaveDate);
-            setImg(tenantIdCardImgFront, imTenantIdCardFront);
-            setImg(tenantIdCardImgBack, imTenantIdCardBack);
-            cursor.close();
+    @SuppressLint("Range")
+    private void loadData() {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+
+        // 一个租客可能有多条租约（换过房间），优先取仍在租的那条
+        String sql = "SELECT t.tenant_id, t.tenant_id_card, t.tenant_name, t.tenant_sex, " +
+                "       t.tenant_phone, t.tenant_id_card_img_front, t.tenant_id_card_img_back, " +
+                "       rtg.come_date, rtg.leave_date, rtg.is_leave\n" +
+                "FROM tenant t\n" +
+                "LEFT JOIN room_t_group rtg ON rtg.tenant_id = t.tenant_id\n" +
+                "WHERE t.tenant_id = ?\n" +
+                "ORDER BY IFNULL(rtg.is_leave, 1) ASC, rtg.come_date DESC\n" +
+                "LIMIT 1;";
+
+        try (Cursor cursor = db.rawQuery(sql, new String[]{tenantId})) {
+            if (cursor.moveToFirst()) {
+                String tenantName = cursor.getString(cursor.getColumnIndex("tenant_name"));
+                String tenantSex = cursor.getString(cursor.getColumnIndex("tenant_sex"));
+                String tenantIdCard = cursor.getString(cursor.getColumnIndex("tenant_id_card"));
+                String tenantPhone = cursor.getString(cursor.getColumnIndex("tenant_phone"));
+                String imgFront = cursor.getString(cursor.getColumnIndex("tenant_id_card_img_front"));
+                String imgBack = cursor.getString(cursor.getColumnIndex("tenant_id_card_img_back"));
+                String comeDate = cursor.getString(cursor.getColumnIndex("come_date"));
+                String leaveDate = cursor.getString(cursor.getColumnIndex("leave_date"));
+                boolean isLeave = !cursor.isNull(cursor.getColumnIndex("is_leave"))
+                        && cursor.getInt(cursor.getColumnIndex("is_leave")) == 1;
+
+                tvTenantName.setText(tenantName);
+                tvTenantSex.setText(tenantSex == null || tenantSex.trim().isEmpty()
+                        ? "未填写" : tenantSex);
+                tvTenantIdCard.setText(tenantIdCard == null || tenantIdCard.trim().isEmpty()
+                        ? "—" : tenantIdCard);
+                tvTenantPhone.setText(tenantPhone == null || tenantPhone.trim().isEmpty()
+                        ? "—" : tenantPhone);
+                tvTenantComeDate.setText(comeDate == null || comeDate.trim().isEmpty()
+                        ? "—" : comeDate);
+                tvTenantLeaveDate.setText(isLeave
+                        ? (leaveDate == null || leaveDate.trim().isEmpty() ? "已退租" : leaveDate)
+                        : "在租中");
+                setImg(imgFront, imTenantIdCardFront);
+                setImg(imgBack, imTenantIdCardBack);
+                applyStatus(isLeave);
+            }
         }
 
         // 月租金 / 押金 / 备注存在新增的 tenant_profile 表，老数据没有就显示「—」
+        tvTenantRent.setText("—");
+        tvTenantDeposit.setText("—");
+        tvTenantNote.setText("—");
         try (Cursor profile = db.rawQuery("SELECT monthly_rent, deposit, note " +
                 "FROM tenant_profile WHERE tenant_id = ?", new String[]{tenantId})) {
             if (profile.moveToFirst()) {
@@ -98,23 +156,34 @@ public class TenantPage extends AppCompatActivity {
                 double depositValue = profile.getDouble(1);
                 String noteValue = profile.getString(2);
                 tvTenantRent.setText(profile.isNull(0) ? "—"
-                        : String.format(java.util.Locale.getDefault(), "¥%,.2f", rentValue));
+                        : String.format(Locale.getDefault(), "¥%,.2f", rentValue));
                 tvTenantDeposit.setText(profile.isNull(1) ? "—"
-                        : String.format(java.util.Locale.getDefault(), "¥%,.2f", depositValue));
+                        : String.format(Locale.getDefault(), "¥%,.2f", depositValue));
                 tvTenantNote.setText(noteValue == null || noteValue.trim().isEmpty()
                         ? "—" : noteValue);
             }
         }
-        db.close();
+    }
+
+    /** 在租状态 + 按钮显隐：退租后不再提供「办理退租」。 */
+    private void applyStatus(boolean isLeave) {
+        tvTenantStatus.setText(isLeave ? "已退租" : "在租中");
+        tvTenantStatus.setBackgroundResource(isLeave
+                ? R.drawable.bg_chip_muted : R.drawable.bg_chip_soft);
+        tvTenantStatus.setTextColor(ContextCompat.getColor(this,
+                isLeave ? R.color.text_secondary : R.color.primary));
+
+        buDelTenant.setVisibility(isLeave ? View.GONE : View.VISIBLE);
+        spaceActions.setVisibility(isLeave ? View.GONE : View.VISIBLE);
     }
 
     private void showConfirmationDialog(String tenantId) {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle("确认操作"); // 设置标题
-        builder.setMessage("您确定要执行此操作吗？"); // 设置消息
+        builder.setTitle("办理退租"); // 设置标题
+        builder.setMessage("确认该租客已经退租吗？退租日期会记录为今天。"); // 设置消息
 
         // 确认按钮
-        builder.setPositiveButton("确定", (dialog, which) -> performAction(tenantId));
+        builder.setPositiveButton("确认退租", (dialog, which) -> performAction(tenantId));
         // 取消按钮
         builder.setNegativeButton("取消", (dialog, which) -> dialog.dismiss());
 
@@ -130,7 +199,7 @@ public class TenantPage extends AppCompatActivity {
         try {
             // 退租时同时记录退租日期，租客详情里才不会是「在租中」
             String leaveDate = new java.text.SimpleDateFormat("yyyy-MM-dd",
-                    java.util.Locale.getDefault()).format(new java.util.Date());
+                    Locale.getDefault()).format(new java.util.Date());
             String sql = "UPDATE room_t_group SET is_leave = 1, leave_date = ? WHERE tenant_id = ?;";
             SQLiteStatement statement = db.compileStatement(sql);
 
@@ -138,6 +207,7 @@ public class TenantPage extends AppCompatActivity {
             statement.bindString(2, tenantId);
             statement.execute();
             statement.close();
+            Toast.makeText(this, "已办理退租", Toast.LENGTH_SHORT).show();
         } finally {
             db.close();
             this.finish();
@@ -146,22 +216,28 @@ public class TenantPage extends AppCompatActivity {
 
     private void setImg(String path, ImageView imageView){
         // 老数据里可能存在空路径或文件已被清理的情况，这里做好兜底，避免崩溃
-        if (path == null || path.trim().isEmpty()) {
-            imageView.setImageResource(R.drawable.ic_image);
-            return;
-        }
-        if (!new File(path).exists()) {
-            imageView.setImageResource(R.drawable.ic_image);
+        if (path == null || path.trim().isEmpty() || !new File(path).exists()) {
+            showPlaceholder(imageView);
             return;
         }
         BitmapFactory.Options options = new BitmapFactory.Options();
         options.inSampleSize = 2; // 缩小为原图的1/2
         Bitmap scaledBitmap = BitmapFactory.decodeFile(path, options);
         if (scaledBitmap != null) {
+            imageView.setPadding(0, 0, 0, 0);
+            imageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
             imageView.setImageBitmap(scaledBitmap);
         } else {
-            imageView.setImageResource(R.drawable.ic_image);
+            showPlaceholder(imageView);
         }
+    }
+
+    /** 没有照片时用居中的小图标占位，避免整张卡片都是放大的图库图标。 */
+    private void showPlaceholder(ImageView imageView) {
+        int padding = (int) (26 * getResources().getDisplayMetrics().density);
+        imageView.setPadding(padding, padding, padding, padding);
+        imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        imageView.setImageResource(R.drawable.ic_image);
     }
 
     @Override
