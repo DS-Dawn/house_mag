@@ -147,7 +147,6 @@
                         android:clickable="true"
                         android:cursorVisible="false"
                         android:focusable="false"
-                        android:hint="@string/check_date"
                         android:inputType="none"
                         android:maxLines="1" />
                 </com.google.android.material.textfield.TextInputLayout>
@@ -186,7 +185,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/bg_wechat_soft"
+                        android:background="@drawable/bg_icon_soft"
                         android:paddingStart="8dp"
                         android:paddingTop="3dp"
                         android:paddingEnd="8dp"

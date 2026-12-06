@@ -11,3 +11,6 @@ local.properties
 *.apk
 *.aab
 *.hprof
+/screenshots/
+/emulator-home.png
+/emu-*.png

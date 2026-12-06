@@ -60,6 +60,7 @@
         app:icon="@drawable/ic_add_circle"
         app:iconGravity="textStart"
         app:iconPadding="6dp"
+        app:iconSize="20dp"
         app:iconTint="@color/white" />
 
 </LinearLayout>

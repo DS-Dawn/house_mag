@@ -292,8 +292,11 @@ public class ImagePickerUtil {
         grid.setHorizontalSpacing(dp(4));
         grid.setVerticalSpacing(dp(4));
         grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
+        // 高度按行数自适应，图片很少时不要留一大片空白
+        int rows = Math.min(4, (images.size() + 3) / 4);
+        int height = rows * dp(84) + Math.max(0, rows - 1) * dp(4) + padding * 2;
         grid.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(360)));
+                ViewGroup.LayoutParams.MATCH_PARENT, height));
 
         WeChatAdapter adapter = new WeChatAdapter(images);
         grid.setAdapter(adapter);
