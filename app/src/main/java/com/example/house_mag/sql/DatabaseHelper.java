@@ -3,13 +3,7 @@ package com.example.house_mag.sql;
 import android.content.Context;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
-import android.os.Environment;
 import android.util.Log;
-
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.IOException;
 
 /**
  * 数据库入口。
@@ -151,35 +145,5 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     @Override
     public void onDowngrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         // 不做任何破坏性操作
-    }
-
-    /**
-     * 导出数据库到应用外部私有目录（Android/data/包名/files/Download），
-     * 之后通过分享面板发送到微信或文件。
-     */
-    public static void exportDatabase(Context context) {
-        File dbFile = context.getDatabasePath(DATABASE_NAME);
-        File storageDir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
-        if (storageDir == null) {
-            Log.e("DatabaseHelper", "external files dir is null, skip export");
-            return;
-        }
-        if (!storageDir.exists() && !storageDir.mkdirs()) {
-            Log.e("DatabaseHelper", "cannot create backup dir");
-            return;
-        }
-        File backupFile = new File(storageDir, DATABASE_NAME);
-
-        try (FileInputStream fis = new FileInputStream(dbFile);
-             FileOutputStream fos = new FileOutputStream(backupFile)) {
-            byte[] buffer = new byte[8192];
-            int length;
-            while ((length = fis.read(buffer)) > 0) {
-                fos.write(buffer, 0, length);
-            }
-            Log.d("DatabaseHelper", "Database exported to " + backupFile.getAbsolutePath());
-        } catch (IOException e) {
-            Log.e("DatabaseHelper", "Error exporting database: " + e.getMessage());
-        }
     }
 }

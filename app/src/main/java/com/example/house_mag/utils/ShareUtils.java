@@ -72,29 +72,41 @@ public class ShareUtils {
     }
 
     public static void shareDatabaseFile(Context context, File databaseFile) {
-        if (databaseFile == null) {
-            Toast.makeText(context, "没有数据库文件", Toast.LENGTH_SHORT).show();
+        shareFile(context, databaseFile, "application/octet-stream", "选择分享对象");
+    }
+
+    /**
+     * 把任意文件（备份 zip、数据库等）交给系统分享面板，可发送到微信、QQ 或文件管理器。
+     */
+    public static void shareFile(Context context, File file, String mimeType, String chooserTitle) {
+        if (file == null || !file.isFile()) {
+            Toast.makeText(context, "文件不存在", Toast.LENGTH_SHORT).show();
             return;
         }
 
         // 获取文件的 Uri
-        Uri fileUri = FileProvider.getUriForFile(context, context.getPackageName() + ".fileprovider", databaseFile);
+        Uri fileUri = FileProvider.getUriForFile(context,
+                context.getPackageName() + ".fileprovider", file);
 
         Log.i("fileDatabase", fileUri.toString());
 
         // 创建分享 Intent
         Intent shareIntent = new Intent(Intent.ACTION_SEND);
-        shareIntent.setType("application/octet-stream");
+        shareIntent.setType(mimeType == null || mimeType.isEmpty()
+                ? "application/octet-stream" : mimeType);
         shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         shareIntent.putExtra(Intent.EXTRA_STREAM, fileUri);
 
         // 创建选择器
-        Intent chooserIntent = Intent.createChooser(shareIntent, "选择分享对象");
+        Intent chooserIntent = Intent.createChooser(shareIntent,
+                chooserTitle == null ? "选择分享对象" : chooserTitle);
 
         // 授予临时权限
-        List<ResolveInfo> resolveInfos = context.getPackageManager().queryIntentActivities(chooserIntent, PackageManager.MATCH_DEFAULT_ONLY);
+        List<ResolveInfo> resolveInfos = context.getPackageManager()
+                .queryIntentActivities(chooserIntent, PackageManager.MATCH_DEFAULT_ONLY);
         for (ResolveInfo resolveInfo : resolveInfos) {
-            context.grantUriPermission(resolveInfo.activityInfo.packageName, fileUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            context.grantUriPermission(resolveInfo.activityInfo.packageName, fileUri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION);
         }
 
         // 启动分享

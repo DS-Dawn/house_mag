@@ -400,7 +400,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
-                        android:text="导出数据库，可发送到微信或文件保存"
+                        android:text="备份数据库与身份证照片，也支持从备份文件还原"
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -434,7 +434,7 @@
                 android:layout_height="wrap_content"
                 android:lineSpacingExtra="4dp"
                 android:padding="16dp"
-                android:text="• 首页概览的数字来自本机数据库，新增房产或租客后会自动更新。\n• 备份会把整个数据库导出，建议每月发送到微信「文件传输助手」保存一份。\n• 租客身份证照片仅保存在本机应用目录，不会上传到任何服务器。"
+                android:text="• 首页概览的数字来自本机数据库，新增房产或租客后会自动更新。\n• 备份管理会把数据库和身份证照片打包成 zip，建议每月发送到微信「文件传输助手」保存一份。\n• 换手机或重装后在「备份管理 → 加载备份」导入即可恢复全部数据。"
                 android:textColor="@color/text_secondary"
                 android:textSize="12.5sp" />
         </com.google.android.material.card.MaterialCardView>

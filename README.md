@@ -1,6 +1,7 @@
 # 房东工具（house_mag）
 
-一个完全离线运行的房东记账 App：管理房产 / 房间 / 租客，记录收租流水与水电账单，支持导出数据库备份。
+一个完全离线运行的房东记账 App：管理房产 / 房间 / 租客，记录收租流水与水电账单，
+支持把数据库和身份证照片打包备份，并可随时导入还原。
 
 - 包名：`com.example.house_mag`
 - 最低版本：Android 9（minSdk 28），目标版本：Android 15（targetSdk 35）
@@ -34,13 +35,15 @@ app/src/main/java/com/example/house_mag/
 │   ├── TaxList.java             水电单价列表
 │   ├── TaxSet.java              新增水电单价
 │   ├── TaxMagData.java          按月统计水电支出
-│   └── TenantMagData.java       按房产/房间查找租客
+│   ├── TenantMagData.java       按房产/房间查找租客
+│   └── BackupMag.java           备份管理：打包数据库 + 照片，支持导入还原
 ├── pojo/                        实体类
 ├── adapter/                     ListView 适配器
-├── sql/DatabaseHelper.java      建表 / 升级 / 导出数据库
+├── sql/DatabaseHelper.java      建表 / 增量升级
 └── utils/
     ├── ImagePickerUtil.java     拍照 / 相册 / 微信 / 文件 四合一选图
-    ├── ShareUtils.java          分享数据库备份
+    ├── BackupManager.java       备份 zip 打包 / 解析 / 按表导入
+    ├── ShareUtils.java          分享备份文件
     └── SqlUtil.java / ToolUtils.java
 ```
 
@@ -121,17 +124,55 @@ python tools/generate_icon.py preview    # 输出 tools/preview.png
 
 ---
 
-## 6. 数据备份
+## 6. 数据备份与还原（v1.13 重做）
 
-首页 →「备份管理」会把数据库复制到
-`Android/data/com.example.house_mag/files/Download/my_house_database.db`，
-然后调起系统分享面板，可发送到微信「文件传输助手」或保存到文件。
-图片不包含在数据库备份里（只在应用目录中）。
+首页 →「备份管理」进入独立页面，分四块：
+
+**本机数据**：房产 / 房间 / 在租租客数量、数据库大小、身份证照片张数与体积、数据库版本。
+
+**备份**：可选「数据 + 照片」或「仅数据」，然后
+
+- 「生成备份并分享」：打包后调起系统分享面板，可发微信「文件传输助手」；
+- 「保存到手机『下载』」：另存到公共下载目录 `下载/房东工具/`（Android 10+ 走 MediaStore，卸载不丢）。
+
+备份包是普通 zip，可自己解压查看：
+
+```
+my_house_database.db      数据库快照（备份前先 wal_checkpoint，保证是最新状态）
+Pictures/IMG_xxx.jpg      租客身份证照片
+backup-info.txt           备份时间、条数、体积，导入前用于预览
+```
+
+**加载备份**：用系统文件选择器挑 `.zip` 或 `.db`，先弹出预览
+（备份时间 / 房产房间租客数 / 照片张数 / 数据库版本 / 体积），确认后导入。
+
+**备份记录**：列出本机所有备份包，点按重新发送，长按删除；
+每次导入前还会自动生成一份 `before_import_*.zip`，导错了可以拿它回滚。
+
+导入的实现要点（决定兼容性）：
+
+- **不替换数据库文件**，而是逐表「清空 + 逐行写回」，全程一个事务，
+  失败自动回滚，因此导入后不需要重启 App；
+- 只写「本机表与备份表都存在的列」，所以 v1 / v2 的老备份（缺少
+  `rent_collection`、`collection_due`、`tenant_profile`）可以直接导入，
+  备份里没有的新表留空；**表结构一列都不改**；
+- 照片先落盘再回填路径：备份里的绝对路径可能是别的手机上的，
+  导入时按文件名重新指向本机 `files/Pictures` 目录。
 
 ---
 
 ## 7. 版本
 
+- 1.13（versionCode 3）：
+  - 备份管理重做为独立页面：本机数据概览、备份（含 / 不含照片）、
+    加载备份（含预览确认）、备份记录（长按删除）；
+  - 备份包改为 zip（数据库 + 身份证照片 + `backup-info.txt`），
+    可分享到微信，也可另存到公共「下载」目录；
+  - 新增导入 / 还原：支持 `.zip` 备份包或单独的 `.db`，v1 老备份也能导入；
+    导入前自动生成一份 `before_import_*.zip` 兜底；
+  - 导入按表覆盖（事务 + 只写同名列），不替换数据库文件、不需要重启，
+    且不修改任何表结构；
+  - 照片路径在导入时按文件名重新映射到本机目录。
 - 1.12（versionCode 2）：
   - UI 全面改版（首页概览、房产 / 房间 / 租客 / 账单列表卡片化）；
   - 首页新增「收租情况」：按自然月查看每间在租房间的已交 / 未交 / 逾期，逾期可加备注；
