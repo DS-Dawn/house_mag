@@ -32,6 +32,9 @@
         <item name="android:textAllCaps">false</item>
         <item name="android:textSize">15sp</item>
         <item name="android:minHeight">50dp</item>
+        <!-- 描边按钮默认上下各留 6dp 内缩，和实心按钮并排时会矮一截，这里抹平 -->
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
         <item name="strokeColor">@color/divider</item>
         <item name="android:textColor">@color/text_primary</item>
     </style>
@@ -39,7 +42,10 @@
     <style name="Widget.House_mag.Button.Danger" parent="Widget.House_mag.Button">
         <item name="backgroundTint">@color/danger_light</item>
         <item name="android:textColor">@color/danger</item>
+        <item name="android:textStyle">bold</item>
+        <item name="iconTint">@color/danger</item>
         <item name="rippleColor">@color/danger_light</item>
+        <item name="elevation">0dp</item>
     </style>
 
     <!-- 浅色底、深色字：比描边按钮存在感强，又不抢主按钮的焦点 -->

@@ -208,17 +208,22 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
+            android:baselineAligned="false"
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/bu_rent_share"
-                style="@style/Widget.House_mag.Button.Outlined"
+                style="@style/Widget.House_mag.Button.Soft"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:minHeight="50dp"
                 android:text="@string/share"
-                android:textColor="@color/text_primary" />
+                android:textSize="15sp"
+                app:icon="@drawable/ic_share"
+                app:iconGravity="textStart"
+                app:iconPadding="6dp"
+                app:iconSize="18dp" />
 
             <Space
                 android:layout_width="10dp"
@@ -231,7 +236,12 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:minHeight="50dp"
-                android:text="@string/delete" />
+                android:text="@string/delete"
+                android:textSize="15sp"
+                app:icon="@drawable/ic_delete"
+                app:iconGravity="textStart"
+                app:iconPadding="6dp"
+                app:iconSize="18dp" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>
