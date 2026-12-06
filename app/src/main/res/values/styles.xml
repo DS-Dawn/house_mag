@@ -42,6 +42,25 @@
         <item name="rippleColor">@color/danger_light</item>
     </style>
 
+    <!-- 浅色底、深色字：比描边按钮存在感强，又不抢主按钮的焦点 -->
+    <style name="Widget.House_mag.Button.Soft" parent="Widget.House_mag.Button">
+        <item name="backgroundTint">@color/teal_soft</item>
+        <item name="android:textColor">@color/primary</item>
+        <item name="android:textStyle">bold</item>
+        <item name="iconTint">@color/primary</item>
+        <item name="rippleColor">@color/primary_light</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <style name="Widget.House_mag.Button.SoftAmber" parent="Widget.House_mag.Button">
+        <item name="backgroundTint">@color/accent_light</item>
+        <item name="android:textColor">@color/accent_dark</item>
+        <item name="android:textStyle">bold</item>
+        <item name="iconTint">@color/accent_dark</item>
+        <item name="rippleColor">@color/accent_light</item>
+        <item name="elevation">0dp</item>
+    </style>
+
     <!-- ==================== 卡片 ==================== -->
     <style name="Widget.House_mag.Card" parent="Widget.MaterialComponents.CardView">
         <item name="cardCornerRadius">18dp</item>

@@ -58,10 +58,16 @@ app/src/main/java/com/example/house_mag/
    `DatabaseHelper.CREATE_STATEMENTS`，并提升 `DATABASE_VERSION`。
 3. **升级不做破坏性操作**：`onUpgrade()` 只补建缺失的表，绝不 `DROP`；
    `onDowngrade()` 为空实现，避免用户装回旧版本时崩溃。
-4. 当前版本仍是 `DATABASE_VERSION = 1`，因此老用户升级不会触发任何重建逻辑。
+4. 当前版本 `DATABASE_VERSION = 3`，升级只会补建缺失的新表，不会重建任何旧表。
 
 现有表：`house`、`room`、`house_and_room`、`tenant`、`room_t_group`、
-`w_e_tax`、`room_w_e_tax`；v2 新增 `rent_collection`（收租备注，主键 `room_id + period`）。
+`w_e_tax`、`room_w_e_tax`（**结构与 v1 完全一致，一列未动**），以及后来追加的新表：
+
+| 版本 | 新增表 | 用途 |
+| --- | --- | --- |
+| v2 | `rent_collection` | 收租备注，主键 `room_id + period` |
+| v3 | `collection_due` | 每个月的缴费日基准（默认 5 号，可改成 14 号等），主键 `period` |
+| v3 | `tenant_profile` | 租客补充信息（月租金 / 押金 / 备注），主键 `tenant_id` |
 
 ---
 
@@ -76,9 +82,10 @@ app/src/main/java/com/example/house_mag/
 | 从微信中选择 | 查询 MediaStore 中相册名为 `WeiXin / WeChat / 微信 / MicroMsg` 的图片，宫格选择 | 需要相册读取权限；找不到时提示「先在微信中长按图片 → 保存到手机」，并可直接改用文件选择 |
 | 从文件中选择 | `ACTION_OPEN_DOCUMENT`（`image/*`） | 可浏览微信文件夹、下载目录等 |
 
-选中的图片会统一压缩为长边 ≤ 1600px、JPEG 88，并复制到应用私有目录
-`Android/data/com.example.house_mag/files/Pictures/`，数据库只保存绝对路径，
-因此不会出现「URI 权限过期导致图片打不开」的问题。
+选中的图片会统一压缩：先按长边 ≤ 1600px 缩放，再用 **自适应 JPEG 质量**
+（88 → 82 → … → 46）压到 **单张 ≤ 1.5MB**，实在压不下去再等比缩小重压，
+结果是复制到应用私有目录 `Android/data/com.example.house_mag/files/Pictures/`，
+数据库只保存绝对路径，因此不会出现「URI 权限过期导致图片打不开」的问题。
 
 ---
 
@@ -137,4 +144,14 @@ python tools/generate_icon.py preview    # 输出 tools/preview.png
   - 办理退租会写入退租日期，状态与在租人数同步；
   - 适配系统字体放大：文案统一 wrap_content，1.5 倍字号下不截断、不重叠；
   - 换成新的应用图标（房屋 + ¥，自适应 / 圆形 / 单色主题图标齐全）。
+  - 「租客数据」改为「租客查找」：打开即列出全部租客，支持姓名 / 手机号 /
+    身份证号实时搜索，并可叠加房产、房间筛选（修掉了要点两次才出数据的 bug）。
+  - 收租情况补充「总应缴 / 总缴纳 / 已交租户」，并支持按月设置缴费日基准
+    （例如每月 14 号），改完逾期天数立即重算（新增 `collection_due` 表）。
+  - 房间管理三个按钮统一高度，租金流水 / 租金设置改为浅色块底 + 加粗文字。
+  - 录入水电的「水电单价」由原生 Spinner 改为卡片式选择器 + 弹窗单选。
+  - 上传图片改为自适应质量压缩，单张一律 ≤ 1.5MB。
+  - 添加租客页按常见租房 App 重排：姓名 / 性别 / 手机 / 身份证，
+    入住日期、月租金（按房间租金预填）、押金、备注，
+    新增 `tenant_profile` 表存押金 / 月租 / 备注，租客详情同步展示。
 - 1.11（versionCode 1）：原始版本。

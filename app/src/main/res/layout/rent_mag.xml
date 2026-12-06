@@ -22,7 +22,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:text="查看收租流水、水电账单与租客数据" />
+        android:text="查看收租流水、水电账单与租客查找" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/bu_rent_mag_rent_data"

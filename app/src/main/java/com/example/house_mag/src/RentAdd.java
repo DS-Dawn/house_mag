@@ -7,17 +7,15 @@ import android.database.sqlite.SQLiteDatabase;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.MenuItem;
-import android.view.View;
-import android.widget.AdapterView;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.Spinner;
+import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.house_mag.R;
-import com.example.house_mag.adapter.WEListAdapter;
 import com.example.house_mag.pojo.WETax;
 import com.example.house_mag.sql.DatabaseHelper;
 
@@ -36,6 +34,11 @@ public class RentAdd extends AppCompatActivity {
     Double waterPrice = 0.0;
     Double electricityPrice = 0.0;
 
+    private final List<WETax> weList = new ArrayList<>();
+    private TextView tvWESelected;
+    private TextView tvWEHint;
+    private int selectedIndex = -1;
+
     @SuppressLint("SetTextI18n")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -51,8 +54,9 @@ public class RentAdd extends AppCompatActivity {
         DatabaseHelper dbHelper = new DatabaseHelper(RentAdd.this);
         SQLiteDatabase db = dbHelper.getWritableDatabase();
 
-        Spinner spinner = findViewById(R.id.sp_w_e_choose);
-        setupSpinner(db, spinner);
+        tvWESelected = findViewById(R.id.tv_w_e_selected);
+        tvWEHint = findViewById(R.id.tv_w_e_hint);
+        findViewById(R.id.card_w_e_choose).setOnClickListener(v -> showPriceDialog());
 
         Intent intent = getIntent();
         String roomId = intent.getStringExtra("roomId");
@@ -159,39 +163,91 @@ public class RentAdd extends AppCompatActivity {
         }
     }
 
-    private void setupSpinner(SQLiteDatabase db, Spinner spinner) {
-        List<WETax> list = new ArrayList<>();
-        Cursor cursor = db.query("w_e_tax", null, null, null, null, null, null);
-        if (cursor.moveToFirst()) {
-            do {
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // 从「水电设置」回来或首次进入时，重新读取单价列表
+        loadWeList();
+    }
+
+    /** 读取全部水电单价方案；没有方案时给出引导。 */
+    private void loadWeList() {
+        weList.clear();
+        DatabaseHelper dbHelper = new DatabaseHelper(this);
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        try (Cursor cursor = db.query("w_e_tax", null, null, null, null, null, "water_tax")) {
+            while (cursor.moveToNext()) {
                 @SuppressLint("Range") String taxId = cursor.getString(cursor.getColumnIndex("tax_id"));
                 @SuppressLint("Range") Double waterTax = cursor.getDouble(cursor.getColumnIndex("water_tax"));
                 @SuppressLint("Range") String waterUnit = cursor.getString(cursor.getColumnIndex("water_unit"));
                 @SuppressLint("Range") Double electricityTax = cursor.getDouble(cursor.getColumnIndex("electricity_tax"));
                 @SuppressLint("Range") String electricityUnit = cursor.getString(cursor.getColumnIndex("electricity_unit"));
-                WETax weTax = new WETax(taxId, waterTax, waterUnit, electricityTax, electricityUnit);
-                list.add(weTax);
-            } while (cursor.moveToNext());
+                weList.add(new WETax(taxId, waterTax, waterUnit, electricityTax, electricityUnit));
+            }
+        } finally {
+            db.close();
         }
 
-        WEListAdapter adapter = new WEListAdapter(this, list);
-        spinner.setAdapter(adapter);
+        if (weList.isEmpty()) {
+            taxId = "";
+            waterPrice = 0.0;
+            electricityPrice = 0.0;
+            selectedIndex = -1;
+            tvWESelected.setText("还没有水电单价");
+            tvWEHint.setText("点击去「水电设置」添加一条");
+            return;
+        }
+        if (selectedIndex < 0 || selectedIndex >= weList.size()) {
+            selectedIndex = 0;
+        }
+        applySelection(selectedIndex);
+    }
 
-        spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                WETax item = list.get(position);
-                taxId = item.getTaxId();
-                waterPrice = item.getWaterTax();
-                electricityPrice = item.getElectricityTax();
-            }
+    private void applySelection(int index) {
+        WETax item = weList.get(index);
+        taxId = item.getTaxId();
+        waterPrice = item.getWaterTax();
+        electricityPrice = item.getElectricityTax();
 
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-                // 未选择任何项
-                Toast.makeText(RentAdd.this, "没有添加水电单位！", Toast.LENGTH_SHORT).show();
-            }
-        });
+        tvWESelected.setText(String.format(Locale.getDefault(),
+                "水 %s 元/%s · 电 %s 元/%s",
+                money(item.getWaterTax()), unit(item.getWaterUnit()),
+                money(item.getElectricityTax()), unit(item.getElectricityUnit())));
+        tvWEHint.setText("本期水电费按这条单价计算");
+    }
+
+    private String money(Double value) {
+        return String.format(Locale.getDefault(), "%,.2f", value == null ? 0.0 : value);
+    }
+
+    private String unit(String value) {
+        return value == null || value.trim().isEmpty() ? "单位" : value;
+    }
+
+    private void showPriceDialog() {
+        if (weList.isEmpty()) {
+            startActivity(new Intent(this, TaxSet.class));
+            return;
+        }
+        String[] items = new String[weList.size()];
+        for (int i = 0; i < weList.size(); i++) {
+            WETax item = weList.get(i);
+            items[i] = String.format(Locale.getDefault(), "水 %s 元/%s · 电 %s 元/%s",
+                    money(item.getWaterTax()), unit(item.getWaterUnit()),
+                    money(item.getElectricityTax()), unit(item.getElectricityUnit()));
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle("选择水电单价")
+                .setSingleChoiceItems(items, selectedIndex, (dialog, which) -> {
+                    selectedIndex = which;
+                    applySelection(which);
+                    dialog.dismiss();
+                })
+                .setNeutralButton("水电设置", (dialog, which) ->
+                        startActivity(new Intent(this, TaxSet.class)))
+                .setNegativeButton("取消", null)
+                .show();
     }
 
     @Override

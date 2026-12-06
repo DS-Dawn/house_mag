@@ -9,10 +9,14 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.view.Gravity;
 import android.view.MenuItem;
 import android.view.View;
+import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.ListView;
+import android.widget.NumberPicker;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -47,8 +51,8 @@ import java.util.Objects;
  */
 public class RentCollection extends AppCompatActivity {
 
-    /** 每月 5 号为约定缴费日，超过即视为逾期。 */
-    private static final int DUE_DAY = 5;
+    /** 每月默认缴费日，没有单独设置过就按这个算逾期。 */
+    private static final int DEFAULT_DUE_DAY = 5;
 
     private static final int FILTER_ALL = 0;
     private static final int FILTER_UNPAID = 1;
@@ -64,14 +68,17 @@ public class RentCollection extends AppCompatActivity {
     private TextView tvPaid;
     private TextView tvUnpaid;
     private TextView tvOverdue;
+    private TextView tvPaidTenant;
     private TextView tvEmpty;
     private TextView chipAll;
     private TextView chipUnpaid;
     private TextView chipOverdue;
+    private Button btnDueDay;
 
     private String period;
     private int year;
     private int month;
+    private int dueDay = DEFAULT_DUE_DAY;
     private int filter = FILTER_ALL;
     private boolean firstResume = true;
 
@@ -90,10 +97,12 @@ public class RentCollection extends AppCompatActivity {
         tvPaid = findViewById(R.id.tv_paid);
         tvUnpaid = findViewById(R.id.tv_unpaid);
         tvOverdue = findViewById(R.id.tv_overdue);
+        tvPaidTenant = findViewById(R.id.tv_paid_tenant);
         tvEmpty = findViewById(R.id.tv_empty);
         chipAll = findViewById(R.id.chip_all);
         chipUnpaid = findViewById(R.id.chip_unpaid);
         chipOverdue = findViewById(R.id.chip_overdue);
+        btnDueDay = findViewById(R.id.btn_due_day);
         listView = findViewById(R.id.lv_collection);
 
         period = getNowDate();
@@ -114,6 +123,7 @@ public class RentCollection extends AppCompatActivity {
         chipAll.setOnClickListener(v -> selectFilter(FILTER_ALL));
         chipUnpaid.setOnClickListener(v -> selectFilter(FILTER_UNPAID));
         chipOverdue.setOnClickListener(v -> selectFilter(FILTER_OVERDUE));
+        btnDueDay.setOnClickListener(v -> showDueDayDialog());
 
         load();
     }
@@ -152,6 +162,9 @@ public class RentCollection extends AppCompatActivity {
         DatabaseHelper helper = new DatabaseHelper(this);
         SQLiteDatabase db = helper.getReadableDatabase();
         try {
+            dueDay = readDueDay(db);
+            btnDueDay.setText(String.format(Locale.getDefault(), "每月 %d 日", dueDay));
+
             // 当月账单：room_id -> [total_cost, is_charge]
             Map<String, double[]> bills = new HashMap<>();
             try (Cursor cursor = db.rawQuery(
@@ -210,9 +223,72 @@ public class RentCollection extends AppCompatActivity {
         applyFilter();
     }
 
+    /**
+     * 本月缴费日：优先取本月单独设置的值，其次沿用最近一次设置过的月份，
+     * 都没有就用默认的 5 号。
+     */
+    private int readDueDay(SQLiteDatabase db) {
+        try (Cursor cursor = db.rawQuery(
+                "SELECT due_day FROM collection_due WHERE period = ?", new String[]{period})) {
+            if (cursor.moveToFirst()) return clampDay(cursor.getInt(0));
+        }
+        try (Cursor cursor = db.rawQuery(
+                "SELECT due_day FROM collection_due ORDER BY period DESC LIMIT 1", null)) {
+            if (cursor.moveToFirst()) return clampDay(cursor.getInt(0));
+        }
+        return DEFAULT_DUE_DAY;
+    }
+
+    /** 31 号遇到 2 月这类情况时，按当月最后一天算。 */
+    private int clampDay(int day) {
+        int last = YearMonth.parse(period).lengthOfMonth();
+        return Math.max(1, Math.min(day, last));
+    }
+
+    private void showDueDayDialog() {
+        NumberPicker picker = new NumberPicker(this);
+        picker.setMinValue(1);
+        picker.setMaxValue(31);
+        picker.setValue(clampDay(dueDay));
+        picker.setWrapSelectorWheel(false);
+
+        FrameLayout wrapper = new FrameLayout(this);
+        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
+        wrapper.setPadding(0, pad, 0, 0);
+        wrapper.addView(picker, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
+
+        new AlertDialog.Builder(this)
+                .setTitle(monthTranslation(period) + " 缴费日")
+                .setMessage("超过这一天还没交租，就记为逾期")
+                .setView(wrapper)
+                .setPositiveButton("保存", (dialog, which) -> saveDueDay(picker.getValue()))
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    private void saveDueDay(int day) {
+        DatabaseHelper helper = new DatabaseHelper(this);
+        SQLiteDatabase db = helper.getWritableDatabase();
+        try {
+            ContentValues values = new ContentValues();
+            values.put("period", period);
+            values.put("due_day", clampDay(day));
+            values.put("updated_at", new SimpleDateFormat("yyyy-MM-dd HH:mm",
+                    Locale.getDefault()).format(new Date()));
+            db.insertWithOnConflict("collection_due", null, values,
+                    SQLiteDatabase.CONFLICT_REPLACE);
+        } finally {
+            db.close();
+        }
+        load();
+    }
+
     private void computeStatus() {
         LocalDate today = LocalDate.now();
-        LocalDate due = YearMonth.parse(period).atDay(DUE_DAY);
+        YearMonth ym = YearMonth.parse(period);
+        LocalDate due = ym.atDay(clampDay(dueDay));
         boolean pastDue = today.isAfter(due);
         long days = pastDue ? ChronoUnit.DAYS.between(due, today) : 0;
 
@@ -235,10 +311,12 @@ public class RentCollection extends AppCompatActivity {
         double total = 0;
         double paid = 0;
         int overdue = 0;
+        int paidTenant = 0;
         for (CollectionVO vo : all) {
             total += vo.amount();
             if (vo.status == CollectionVO.STATUS_PAID) {
                 paid += vo.amount();
+                paidTenant++;
             }
             if (vo.status == CollectionVO.STATUS_OVERDUE) {
                 overdue++;
@@ -248,6 +326,8 @@ public class RentCollection extends AppCompatActivity {
         tvPaid.setText(String.format(Locale.getDefault(), "¥%,.2f", paid));
         tvUnpaid.setText(String.format(Locale.getDefault(), "¥%,.2f", total - paid));
         tvOverdue.setText(String.format(Locale.getDefault(), "%d 户", overdue));
+        tvPaidTenant.setText(String.format(Locale.getDefault(), "%d / %d 户",
+                paidTenant, all.size()));
     }
 
     private void applyFilter() {

@@ -24,8 +24,8 @@ import java.io.IOException;
  */
 public class DatabaseHelper extends SQLiteOpenHelper {
     public static final String DATABASE_NAME = "my_house_database.db";
-    /** v2 只新增 rent_collection 表，原有表结构一律不动。 */
-    public static final int DATABASE_VERSION = 2;
+    /** v2 新增 rent_collection；v3 新增 collection_due / tenant_profile，原有表结构一律不动。 */
+    public static final int DATABASE_VERSION = 3;
 
     // ==================== 建表语句（与线上老版本完全一致，不可改动字段） ====================
 
@@ -92,6 +92,20 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             "updated_at TEXT, " +
             "PRIMARY KEY (room_id, period));";
 
+    /** v3 新增：每个月的缴费日基准（例如每月 14 号），不动旧表。 */
+    private static final String CREATE_TABLE_COLLECTION_DUE = "CREATE TABLE IF NOT EXISTS collection_due (" +
+            "period TEXT PRIMARY KEY, " +
+            "due_day INTEGER NOT NULL, " +
+            "updated_at TEXT);";
+
+    /** v3 新增：租客补充信息（月租金 / 押金 / 备注），不动 tenant 表。 */
+    private static final String CREATE_TABLE_TENANT_PROFILE = "CREATE TABLE IF NOT EXISTS tenant_profile (" +
+            "tenant_id TEXT PRIMARY KEY, " +
+            "monthly_rent REAL, " +
+            "deposit REAL, " +
+            "note TEXT, " +
+            "updated_at TEXT);";
+
     /** 全部建表语句，按原有顺序执行，方便 onCreate / onUpgrade 复用。 */
     private static final String[] CREATE_STATEMENTS = new String[]{
             CREATE_TABLE_HOUSE,
@@ -101,7 +115,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             CREATE_TABLE_ROOM_T_GROUP,
             CREATE_TABLE_W_E_TAX,
             CREATE_TABLE_ROOM_W_E_TAX,
-            CREATE_TABLE_RENT_COLLECTION
+            CREATE_TABLE_RENT_COLLECTION,
+            CREATE_TABLE_COLLECTION_DUE,
+            CREATE_TABLE_TENANT_PROFILE
     };
 
     public DatabaseHelper(Context context) {

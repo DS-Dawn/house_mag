@@ -103,7 +103,8 @@ public class RoomPage extends AppCompatActivity {
             rent = cursor.getDouble(cursor.getColumnIndex("rent"));
         }
 
-        String str = "房间：" + roomName + "\n租金：" + rent;
+        String str = "房间：" + roomName + "\n租金：" + String.format(java.util.Locale.getDefault(),
+                "¥%,.2f / 月", rent);
         tvRoomPage.setText(str);
 
         ListView lvTenantList = findViewById(R.id.lv_tenant_list);
@@ -122,8 +123,6 @@ public class RoomPage extends AppCompatActivity {
                 Tenant tenant = new Tenant(tenantId, tenantName, tenantSex);
                 tenantList.add(tenant);
             } while (cursor.moveToNext());
-        } else {
-            Toast.makeText(this, "暂无租客", Toast.LENGTH_SHORT).show();
         }
 
         // 添加适配器

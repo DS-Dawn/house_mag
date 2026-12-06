@@ -1,6 +1,7 @@
 package com.example.house_mag.src;
 
 import android.app.DatePickerDialog;
+import android.database.Cursor;
 import android.database.sqlite.SQLiteConstraintException;
 import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Bitmap;
@@ -13,6 +14,7 @@ import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.ImageView;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -46,12 +48,17 @@ public class TenantSet extends AppCompatActivity {
     private TextInputLayout tilPhone;
     private TextInputLayout tilSex;
     private TextInputLayout tilDate;
+    private TextInputLayout tilRent;
 
     private EditText etTenantName;
     private EditText etIdCard;
     private EditText etTenantPhone;
     private EditText etTenantSex;
     private EditText etAddCheckInDate;
+    private EditText etTenantRent;
+    private EditText etTenantDeposit;
+    private EditText etTenantNote;
+    private TextView tvRoom;
 
     private String roomId;
 
@@ -76,12 +83,19 @@ public class TenantSet extends AppCompatActivity {
         tilPhone = findViewById(R.id.til_phone);
         tilSex = findViewById(R.id.til_sex);
         tilDate = findViewById(R.id.til_date);
+        tilRent = findViewById(R.id.til_rent);
 
         etTenantName = findViewById(R.id.et_add_tenant_name);
         etIdCard = findViewById(R.id.et_add_id_card);
         etTenantPhone = findViewById(R.id.et_add_tenant_phone);
         etTenantSex = findViewById(R.id.et_add_tenant_sex);
         etAddCheckInDate = findViewById(R.id.et_add_check_in_date);
+        etTenantRent = findViewById(R.id.et_tenant_rent);
+        etTenantDeposit = findViewById(R.id.et_tenant_deposit);
+        etTenantNote = findViewById(R.id.et_tenant_note);
+        tvRoom = findViewById(R.id.tv_tenant_set_room);
+
+        prefillFromRoom();
 
         imIdCardFront = findViewById(R.id.im_id_card_front);
         imIdCardBack = findViewById(R.id.im_id_card_back);
@@ -133,6 +147,28 @@ public class TenantSet extends AppCompatActivity {
         super.onSaveInstanceState(outState);
         outState.putString("frontPath", imIdCardFrontPath);
         outState.putString("backPath", imIdCardBackPath);
+    }
+
+    /** 房间号显示在卡片上，月租金默认填房间的租金。 */
+    private void prefillFromRoom() {
+        if (TextUtils.isEmpty(roomId)) return;
+        try (Cursor cursor = db.rawQuery(
+                "SELECT room_name, rent FROM room WHERE room_id = ?", new String[]{roomId})) {
+            if (cursor.moveToFirst()) {
+                String name = cursor.getString(0);
+                double rent = cursor.getDouble(1);
+                tvRoom.setText("房间 " + name);
+                if (rent > 0) {
+                    etTenantRent.setText(String.format(Locale.getDefault(), "%s",
+                            rent == Math.floor(rent) ? String.valueOf((long) rent) : String.valueOf(rent)));
+                }
+            }
+        }
+        // 入住日期默认今天，符合大多数房东的习惯
+        if (TextUtils.isEmpty(text(etAddCheckInDate))) {
+            etAddCheckInDate.setText(new java.text.SimpleDateFormat("yyyy-MM-dd",
+                    Locale.getDefault()).format(new java.util.Date()));
+        }
     }
 
     private void showDatePicker() {
@@ -196,6 +232,12 @@ public class TenantSet extends AppCompatActivity {
         }
 
         String tenantId = UUID.randomUUID().toString();
+        String rentText = text(etTenantRent);
+        String depositText = text(etTenantDeposit);
+        String note = text(etTenantNote);
+        String updatedAt = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm",
+                Locale.getDefault()).format(new java.util.Date());
+
         db.beginTransaction();
         try {
             db.execSQL("INSERT INTO tenant (tenant_id, tenant_id_card, tenant_name, tenant_sex, " +
@@ -207,6 +249,11 @@ public class TenantSet extends AppCompatActivity {
             db.execSQL("INSERT INTO room_t_group (room_id, tenant_id, come_date) VALUES (?, ?, ?);",
                     new Object[]{roomId, tenantId, comeDate});
 
+            // 月租金 / 押金 / 备注存在新增的 tenant_profile 表，不动 tenant 表结构
+            db.execSQL("INSERT INTO tenant_profile (tenant_id, monthly_rent, deposit, note, updated_at) " +
+                            "VALUES (?, ?, ?, ?, ?);",
+                    new Object[]{tenantId, toDouble(rentText), toDouble(depositText), note, updatedAt});
+
             db.setTransactionSuccessful();
             Toast.makeText(this, "租客添加成功", Toast.LENGTH_SHORT).show();
             finish();
@@ -216,6 +263,16 @@ public class TenantSet extends AppCompatActivity {
             Toast.makeText(this, "保存失败，请重试", Toast.LENGTH_LONG).show();
         } finally {
             db.endTransaction();
+        }
+    }
+
+    /** 空字符串转成 null，方便数据库里区分「没填」和「0」。 */
+    private Double toDouble(String value) {
+        if (TextUtils.isEmpty(value)) return null;
+        try {
+            return Double.parseDouble(value);
+        } catch (NumberFormatException e) {
+            return null;
         }
     }
 

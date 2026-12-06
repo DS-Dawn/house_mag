@@ -21,6 +21,11 @@ public class Tenant {
     public String tenantIdCardImgFront;
     public String tenantIdCardImgBack;
 
+    /** 列表展示用的附加信息（来自 room_t_group / room，可为空）。 */
+    public String roomName;
+    public String comeDate;
+    public int isLeave = 1;
+
     public Tenant() {
     }
 

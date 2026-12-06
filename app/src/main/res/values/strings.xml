@@ -49,6 +49,6 @@
     <string name="back">反面</string>
     <string name="rent_data">房租数据</string>
     <string name="tax_data">水电数据</string>
-    <string name="tenant_data">租客数据</string>
+    <string name="tenant_data">租客查找</string>
     <string name="select_search">选择查找</string>
 </resources>

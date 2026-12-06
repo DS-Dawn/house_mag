@@ -8,6 +8,8 @@ import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.TextView;
 
+import androidx.core.content.ContextCompat;
+
 import com.example.house_mag.R;
 import com.example.house_mag.pojo.Tenant;
 import com.example.house_mag.src.RoomPage;
@@ -43,8 +45,24 @@ public class TenantListCustomAdapter extends ArrayAdapter<Tenant> {
         String tenantId = items.get(position).getTenantId();
         String tenantName = items.get(position).getTenantName();
         String tenantSex = items.get(position).getTenantSex();
+        String roomName = items.get(position).roomName;
+        String comeDate = items.get(position).comeDate;
+        boolean onLeave = items.get(position).isLeave != 1;
+
         holder.textView.setText(tenantName);
-        holder.metaView.setText("性别：" + (tenantSex == null || tenantSex.trim().isEmpty() ? "未填写" : tenantSex));
+
+        StringBuilder meta = new StringBuilder();
+        meta.append("性别 ").append(tenantSex == null || tenantSex.trim().isEmpty() ? "未填写" : tenantSex);
+        if (roomName != null && !roomName.trim().isEmpty()) {
+            meta.append(" · 房间 ").append(roomName.replace(",", "、"));
+            meta.append(onLeave ? " · 在租" : " · 已退租");
+        }
+        if (comeDate != null && !comeDate.trim().isEmpty()) {
+            meta.append(" · 入住 ").append(comeDate);
+        }
+        holder.metaView.setText(meta.toString());
+        holder.metaView.setTextColor(ContextCompat.getColor(context,
+                onLeave ? R.color.success : R.color.text_secondary));
 
         convertView.setOnClickListener(view -> {
             Intent intent = new Intent(context, TenantPage.class);

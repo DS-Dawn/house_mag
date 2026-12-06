@@ -90,6 +90,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:baselineAligned="false"
                 android:orientation="horizontal">
 
                 <LinearLayout
@@ -102,7 +103,7 @@
                         style="@style/Text.House_mag.Section"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="应缴" />
+                        android:text="总应缴" />
 
                     <TextView
                         android:id="@+id/tv_total"
@@ -111,7 +112,7 @@
                         android:layout_marginTop="4dp"
                         android:text="¥0.00"
                         android:textColor="@color/text_primary"
-                        android:textSize="18sp"
+                        android:textSize="19sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -125,7 +126,7 @@
                         style="@style/Text.House_mag.Section"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="已收" />
+                        android:text="总缴纳" />
 
                     <TextView
                         android:id="@+id/tv_paid"
@@ -134,7 +135,7 @@
                         android:layout_marginTop="4dp"
                         android:text="¥0.00"
                         android:textColor="@color/success"
-                        android:textSize="18sp"
+                        android:textSize="19sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
@@ -142,7 +143,8 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="14dp"
+                android:baselineAligned="false"
                 android:orientation="horizontal">
 
                 <LinearLayout
@@ -164,7 +166,7 @@
                         android:layout_marginTop="4dp"
                         android:text="¥0.00"
                         android:textColor="@color/accent_dark"
-                        android:textSize="18sp"
+                        android:textSize="19sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -187,8 +189,73 @@
                         android:layout_marginTop="4dp"
                         android:text="0 户"
                         android:textColor="@color/danger"
-                        android:textSize="18sp"
+                        android:textSize="19sp"
                         android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="14dp"
+                android:layout_marginBottom="12dp"
+                android:background="@color/divider" />
+
+            <!-- 已交租户 + 缴费日 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/Text.House_mag.Section"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="已交租户" />
+
+                    <TextView
+                        android:id="@+id/tv_paid_tenant"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="0 / 0 户"
+                        android:textColor="@color/primary"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/Text.House_mag.Section"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="本月缴费日" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_due_day"
+                        style="@style/Widget.House_mag.Button.Soft"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:minHeight="38dp"
+                        android:text="每月 5 日"
+                        android:textSize="13sp"
+                        app:icon="@drawable/ic_calendar"
+                        app:iconGravity="textStart"
+                        app:iconPadding="4dp"
+                        app:iconSize="16dp" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>

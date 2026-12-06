@@ -45,22 +45,24 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- 快捷操作 -->
+        <!-- 快捷操作：三个按钮统一高度与圆角，浅色底换成更明显的色块 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
+            android:baselineAligned="false"
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/bt_tenant_add"
                 style="@style/Widget.House_mag.Button"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:minHeight="50dp"
                 android:text="@string/tenant_add"
                 android:textColor="@color/white"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 app:backgroundTint="@color/primary"
                 app:icon="@drawable/ic_add_circle_min"
                 app:iconGravity="textStart"
@@ -74,34 +76,32 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/bu_room_rent_flo"
-                style="@style/Widget.House_mag.Button.Outlined"
+                style="@style/Widget.House_mag.Button.SoftAmber"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:minHeight="50dp"
                 android:text="@string/rent_flo"
-                android:textColor="@color/text_primary"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 app:icon="@drawable/ic_wallet"
                 app:iconGravity="textStart"
                 app:iconPadding="4dp"
-                app:iconSize="18dp"
-                app:iconTint="@color/primary" />
+                app:iconSize="18dp" />
         </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/bu_room_modify"
-            style="@style/Widget.House_mag.Button.Outlined"
+            style="@style/Widget.House_mag.Button.Soft"
             android:layout_width="match_parent"
-            android:layout_height="48dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
+            android:minHeight="50dp"
             android:text="@string/rent_cl"
-            android:textColor="@color/text_primary"
-            android:textSize="13sp"
+            android:textSize="14sp"
             app:icon="@drawable/ic_room"
             app:iconGravity="textStart"
             app:iconPadding="6dp"
-            app:iconSize="18dp"
-            app:iconTint="@color/primary" />
+            app:iconSize="18dp" />
 
         <TextView
             style="@style/Text.House_mag.Section"

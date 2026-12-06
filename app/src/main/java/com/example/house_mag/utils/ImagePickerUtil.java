@@ -38,6 +38,7 @@ import androidx.core.content.FileProvider;
 import com.example.house_mag.R;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -54,8 +55,8 @@ import java.util.concurrent.Executors;
  * <p>支持四种来源：拍照、系统相册（Android 13+ 为照片选择器，无需存储权限）、
  * 微信保存到手机的图片、系统文件选择器。</p>
  *
- * <p>所有图片都会被压缩（长边 1600px、JPEG 88）并按 EXIF 修正方向后，
- * 复制到应用私有目录 {@code Android/data/<pkg>/files/Pictures}，
+ * <p>所有图片都会被压缩（长边 1600px，JPEG 质量自适应，单张不超过 1.5MB），
+ * 并按 EXIF 修正方向后复制到应用私有目录 {@code Android/data/<pkg>/files/Pictures}，
  * 数据库里只保存绝对路径，因此不会因为系统回收 URI 权限而失效。</p>
  */
 public class ImagePickerUtil {
@@ -67,6 +68,10 @@ public class ImagePickerUtil {
 
     private static final int MAX_DIM = 1600;
     private static final int THUMB_DIM = 260;
+    /** 单张图片上限 1.5MB。 */
+    private static final long MAX_BYTES = 1536L * 1024L;
+    /** 质量递减尝试，先保证画质，超了再逐级降。 */
+    private static final int[] QUALITY_STEPS = {88, 82, 76, 70, 62, 54, 46};
 
     private final AppCompatActivity activity;
     private final Listener listener;
@@ -435,12 +440,67 @@ public class ImagePickerUtil {
         if (!dir.exists() && !dir.mkdirs()) throw new IOException("无法创建图片目录");
 
         File outFile = new File(dir, "IMG_" + UUID.randomUUID() + ".jpg");
-        try (FileOutputStream out = new FileOutputStream(outFile)) {
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 88, out);
+        try {
+            saveJpeg(bitmap, outFile);
         } finally {
             bitmap.recycle();
         }
         return outFile.getAbsolutePath();
+    }
+
+    /**
+     * 写 JPEG，保证文件不超过 {@link #MAX_BYTES}：
+     * 先按质量递减压到 1.5MB 以内，实在压不下去再缩小尺寸重来。
+     */
+    private void saveJpeg(Bitmap source, File outFile) throws IOException {
+        Bitmap current = source;
+        boolean currentIsCopy = false;
+        try {
+            for (int round = 0; round < 4; round++) {
+                byte[] data = compressToLimit(current);
+                if (data.length <= MAX_BYTES || round == 3) {
+                    try (FileOutputStream out = new FileOutputStream(outFile)) {
+                        out.write(data);
+                    }
+                    return;
+                }
+
+                int maxSide = Math.max(current.getWidth(), current.getHeight());
+                int target = Math.round(maxSide * 0.75f);
+                if (target < 720) {
+                    // 已经很小了还没压下来，只能用最低质量兜底
+                    try (FileOutputStream out = new FileOutputStream(outFile)) {
+                        out.write(compressToLimit(current));
+                    }
+                    return;
+                }
+                float ratio = target / (float) maxSide;
+                Bitmap scaled = Bitmap.createScaledBitmap(current,
+                        Math.max(1, Math.round(current.getWidth() * ratio)),
+                        Math.max(1, Math.round(current.getHeight() * ratio)), true);
+                if (currentIsCopy && current != scaled) {
+                    current.recycle();
+                }
+                current = scaled;
+                currentIsCopy = true;
+            }
+        } finally {
+            if (currentIsCopy && current != source) {
+                current.recycle();
+            }
+        }
+    }
+
+    private byte[] compressToLimit(Bitmap bitmap) {
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        for (int quality : QUALITY_STEPS) {
+            buffer.reset();
+            bitmap.compress(Bitmap.CompressFormat.JPEG, quality, buffer);
+            if (buffer.size() <= MAX_BYTES) {
+                break;
+            }
+        }
+        return buffer.toByteArray();
     }
 
     private int readOrientation(Uri uri) {

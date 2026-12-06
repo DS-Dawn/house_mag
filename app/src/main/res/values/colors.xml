@@ -4,6 +4,8 @@
     <color name="primary">#FF0F766E</color>
     <color name="primary_dark">#FF0B5A54</color>
     <color name="primary_light">#FFE7F4F2</color>
+    <!-- 浅色按钮底色：比 primary_light 更明显一点 -->
+    <color name="teal_soft">#FFD2ECE7</color>
     <color name="accent">#FFF59E0B</color>
     <color name="accent_dark">#FFB45309</color>
     <color name="accent_light">#FFFEF3C7</color>

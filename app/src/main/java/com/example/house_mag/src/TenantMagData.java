@@ -4,11 +4,14 @@ import android.annotation.SuppressLint;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.view.MenuItem;
-import android.widget.Button;
+import android.view.View;
+import android.widget.EditText;
 import android.widget.ListView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -22,163 +25,249 @@ import com.example.house_mag.sql.DatabaseHelper;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
+/**
+ * 租客查找。
+ *
+ * <p>打开即列出全部租客，可以按关键字（姓名 / 手机号 / 身份证）实时过滤，
+ * 也可以再选房产与房间缩小范围。旧版本要点两次「查找」才出数据，
+ * 这里改成选完房间立刻刷新。</p>
+ */
 public class TenantMagData extends AppCompatActivity {
 
-    DatabaseHelper dbHelper = new DatabaseHelper(this);
-    TextView tvHouseRoom;
-    ListView list;
-    Button buSelectSearch;
-    String houseId;
-    String houseName;
-    String roomId;
-    String roomName;
-    String[] houseItems;
-    String[] houseIdItems;
-    String[] roomItems;
-    String[] roomIdItems;
+    private final DatabaseHelper dbHelper = new DatabaseHelper(this);
+    private final List<Tenant> tenants = new ArrayList<>();
+
+    private EditText etKeyword;
+    private TextView tvFilter;
+    private TextView tvCount;
+    private TextView tvEmpty;
+    private ListView listView;
+    private TenantListCustomAdapter adapter;
+
+    private String houseId;
+    private String houseName;
+    private String roomId;
+    private String roomName;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.tenant_mag_data);
 
-        Objects.requireNonNull(getSupportActionBar()).setTitle("租客信息");
-        if (getSupportActionBar() != null) {
-            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-        }
+        Objects.requireNonNull(getSupportActionBar()).setTitle("租客查找");
+        getSupportActionBar().setDisplayHomeAsUpEnabled(true);
 
-        tvHouseRoom = findViewById(R.id.tv_tenant_mag_data_house_room);
-        list = findViewById(R.id.lv_tenant_mag_data);
-        buSelectSearch = findViewById(R.id.bu_tenant_mag_data_select_search);
-        init();
-    }
+        etKeyword = findViewById(R.id.et_tenant_keyword);
+        tvFilter = findViewById(R.id.tv_tenant_mag_data_house_room);
+        tvCount = findViewById(R.id.tv_tenant_count);
+        tvEmpty = findViewById(R.id.tv_tenant_empty);
+        listView = findViewById(R.id.lv_tenant_mag_data);
 
-    @SuppressLint("SetTextI18n")
-    private void init(){
-        buSelectSearch.setOnClickListener(view -> {
-            selectHouse();
-            if(!Objects.equals(houseName, null) && !Objects.equals(roomName, null)){
-                tvHouseRoom.setText("房产：" + houseName + "\n" + "房间：" + roomName);
-                // 查找全部租客
-                List<Tenant> tenantList = selectTenantMagDataList();
-                // 添加适配器
-                TenantListCustomAdapter adapter = new TenantListCustomAdapter(this, tenantList);
-                list.setAdapter(adapter);
+        adapter = new TenantListCustomAdapter(this, tenants);
+        listView.setAdapter(adapter);
+
+        findViewById(R.id.bu_tenant_mag_data_select_search).setOnClickListener(v -> selectHouse());
+
+        etKeyword.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                load();
             }
         });
+
+        updateFilterText();
+        // 打开就先把全部租客列出来，不用点两次才有数据
+        load();
     }
 
-    // 选择房产
-    private void selectHouse(){
-        SQLiteDatabase db = dbHelper.getWritableDatabase();
-        Cursor cursor = db.query("house", null, null, null, null, null, null);
+    @Override
+    protected void onResume() {
+        super.onResume();
+        load();
+    }
 
+    private void updateFilterText() {
+        if (TextUtils.isEmpty(houseName)) {
+            tvFilter.setText("全部房产 · 全部房间");
+        } else if (TextUtils.isEmpty(roomName)) {
+            tvFilter.setText(houseName + " · 全部房间");
+        } else {
+            tvFilter.setText(houseName + " · " + roomName);
+        }
+    }
+
+    // ================================================================== 选择范围
+    private void selectHouse() {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
         List<House> listHouse = new ArrayList<>();
-        if (cursor.moveToFirst()) {
-            do {
-                @SuppressLint("Range") String houseId = cursor.getString(cursor.getColumnIndex("house_id"));
-                @SuppressLint("Range") String houseName = cursor.getString(cursor.getColumnIndex("house_name"));
+        try (Cursor cursor = db.query("house", null, null, null, null, null, "house_name")) {
+            while (cursor.moveToNext()) {
+                @SuppressLint("Range") String id = cursor.getString(cursor.getColumnIndex("house_id"));
+                @SuppressLint("Range") String name = cursor.getString(cursor.getColumnIndex("house_name"));
                 @SuppressLint("Range") int roomNumber = cursor.getInt(cursor.getColumnIndex("room_number"));
-                House house = new House(houseId, houseName, roomNumber);
-                listHouse.add(house);
-            }while (cursor.moveToNext());
-
-            int len = listHouse.size();
-            houseIdItems = new String[len];
-            houseItems = new String[len];
-            for (int i = 0; i < len; ++i){
-                houseIdItems[i] = listHouse.get(i).getHouseId();
-                houseItems[i] = listHouse.get(i).getHouseName();
+                listHouse.add(new House(id, name, roomNumber));
             }
+        }
+        if (listHouse.isEmpty()) {
+            resetFilter();
+            return;
+        }
 
-            AlertDialog.Builder builder = new AlertDialog.Builder(this);
-            builder.setTitle("请选择房产")
-                    .setItems(houseItems, (dialog, which) -> {
-                        houseName = houseItems[which];
-                        houseId = houseIdItems[which];
+        String[] names = new String[listHouse.size() + 1];
+        names[0] = "全部房产（不限）";
+        for (int i = 0; i < listHouse.size(); i++) {
+            names[i + 1] = listHouse.get(i).getHouseName();
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle("选择房产")
+                .setItems(names, (dialog, which) -> {
+                    if (which == 0) {
+                        resetFilter();
+                    } else {
+                        House house = listHouse.get(which - 1);
+                        houseId = house.getHouseId();
+                        houseName = house.getHouseName();
+                        clearRoom();
                         selectRoom();
-                    })
-                    .setNegativeButton("取消", null)
-                    .show();
-        }
-        else {
-            Toast.makeText(this, "没有房产数据！", Toast.LENGTH_SHORT).show();
-        }
-
-        db.close();
+                    }
+                })
+                .setNegativeButton("取消", null)
+                .show();
     }
 
-    // 选择房间
-    private void selectRoom(){
-        SQLiteDatabase db = dbHelper.getWritableDatabase();
+    private void resetFilter() {
+        houseId = null;
+        houseName = null;
+        clearRoom();
+        updateFilterText();
+        load();
+    }
+
+    private void clearRoom() {
+        roomId = null;
+        roomName = null;
+    }
+
+    private void selectRoom() {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        List<Room> items = new ArrayList<>();
         String sql = "SELECT room.room_id, room.room_name, room.rent " +
                 "FROM room, house_and_room " +
-                "where house_and_room.house_id = ? and house_and_room.room_id = room.room_id " +
-                "order by room_name;";
-        Cursor cursor = db.rawQuery(sql, new String[]{houseId});
-
-        List<Room> items = new ArrayList<>();
-        if (cursor.moveToFirst()) {
-            do {
-                @SuppressLint("Range") String roomId = cursor.getString(cursor.getColumnIndex("room_id"));
-                @SuppressLint("Range") String roomName = cursor.getString(cursor.getColumnIndex("room_name"));
-                @SuppressLint("Range") Double rent = cursor.getDouble(cursor.getColumnIndex("rent"));
-                Room room = new Room(roomId, roomName, rent);
-                items.add(room);
-            } while (cursor.moveToNext());
-
-            int len = items.size();
-            roomIdItems = new String[len];
-            roomItems = new String[len];
-            for (int i = 0; i < len; ++i){
-                roomIdItems[i] = items.get(i).getRoomId();
-                roomItems[i] = items.get(i).getRoomName();
+                "WHERE house_and_room.house_id = ? AND house_and_room.room_id = room.room_id " +
+                "ORDER BY room.room_name;";
+        try (Cursor cursor = db.rawQuery(sql, new String[]{houseId})) {
+            while (cursor.moveToNext()) {
+                @SuppressLint("Range") String id = cursor.getString(cursor.getColumnIndex("room_id"));
+                @SuppressLint("Range") String name = cursor.getString(cursor.getColumnIndex("room_name"));
+                @SuppressLint("Range") double rent = cursor.getDouble(cursor.getColumnIndex("rent"));
+                items.add(new Room(id, name, rent));
             }
+        }
 
-            AlertDialog.Builder builder = new AlertDialog.Builder(this);
-            builder.setTitle("请选择房间")
-                    .setItems(roomItems, (dialog, which) -> {
-                        roomName = roomItems[which];
-                        roomId = roomIdItems[which];
-                    })
-                    .setNegativeButton("取消", null)
-                    .show();
+        String[] names = new String[items.size() + 1];
+        names[0] = "全部房间";
+        for (int i = 0; i < items.size(); i++) {
+            names[i + 1] = items.get(i).getRoomName();
         }
-        else {
-            Toast.makeText(this, "没有房间数据！", Toast.LENGTH_SHORT).show();
-        }
-        db.close();
+
+        new AlertDialog.Builder(this)
+                .setTitle("选择房间")
+                .setItems(names, (dialog, which) -> {
+                    if (which > 0) {
+                        roomId = items.get(which - 1).getRoomId();
+                        roomName = items.get(which - 1).getRoomName();
+                    } else {
+                        clearRoom();
+                    }
+                    updateFilterText();
+                    // 选完立刻出结果
+                    load();
+                })
+                .setNegativeButton("取消", null)
+                .show();
     }
 
-    private List<Tenant> selectTenantMagDataList(){
-        SQLiteDatabase db = dbHelper.getWritableDatabase();
-        List<Tenant> tenantList = new ArrayList<>();
+    // ================================================================== 查询
+    @SuppressLint("Range")
+    private void load() {
+        if (adapter == null) return;
 
-        String sql = "SELECT t.tenant_id, t.tenant_name, t.tenant_sex " +
-                "FROM room_t_group rt, tenant t " +
-                "WHERE room_id = ? and rt.tenant_id = t.tenant_id ORDER BY rt.come_date DESC;";
-        Cursor cursor = db.rawQuery(sql, new String[]{roomId});
-        if (cursor.moveToFirst()) {
-            do {
-                @SuppressLint("Range") String tenantId = cursor.getString(cursor.getColumnIndex("tenant_id"));
-                @SuppressLint("Range") String tenantName = cursor.getString(cursor.getColumnIndex("tenant_name"));
-                @SuppressLint("Range") String tenantSex = cursor.getString(cursor.getColumnIndex("tenant_sex"));
-                Tenant tenant = new Tenant(tenantId, tenantName, tenantSex);
-                tenantList.add(tenant);
-            } while (cursor.moveToNext());
-        } else {
-            Toast.makeText(this, "暂无租客", Toast.LENGTH_SHORT).show();
+        String keyword = etKeyword.getText() == null ? "" : etKeyword.getText().toString().trim();
+        String like = "%" + keyword + "%";
+
+        List<String> args = new ArrayList<>();
+        StringBuilder where = new StringBuilder(" WHERE 1 = 1 ");
+        if (!TextUtils.isEmpty(keyword)) {
+            where.append(" AND (t.tenant_name LIKE ? OR IFNULL(t.tenant_phone,'') LIKE ?" +
+                    " OR IFNULL(t.tenant_id_card,'') LIKE ?) ");
+            args.add(like);
+            args.add(like);
+            args.add(like);
         }
-        db.close();
-        return tenantList;
+        if (!TextUtils.isEmpty(houseId)) {
+            where.append(" AND hr.house_id = ? ");
+            args.add(houseId);
+        }
+        if (!TextUtils.isEmpty(roomId)) {
+            where.append(" AND rt.room_id = ? ");
+            args.add(roomId);
+        }
+
+        // GROUP BY 保证一个租客只出现一行（历史租约合并成「101、102」这种）
+        String sql = "SELECT t.tenant_id, t.tenant_name, t.tenant_sex, t.tenant_phone, " +
+                "GROUP_CONCAT(DISTINCT r.room_name) AS rooms, " +
+                "MAX(rt.come_date) AS come_date, MIN(rt.is_leave) AS is_leave " +
+                "FROM tenant t " +
+                "LEFT JOIN room_t_group rt ON rt.tenant_id = t.tenant_id " +
+                "LEFT JOIN room r ON r.room_id = rt.room_id " +
+                "LEFT JOIN house_and_room hr ON hr.room_id = rt.room_id " +
+                where +
+                " GROUP BY t.tenant_id " +
+                "ORDER BY is_leave ASC, come_date DESC, t.tenant_name ASC";
+
+        tenants.clear();
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        try (Cursor cursor = db.rawQuery(sql, args.toArray(new String[0]))) {
+            while (cursor.moveToNext()) {
+                Tenant tenant = new Tenant();
+                tenant.tenantId = cursor.getString(cursor.getColumnIndex("tenant_id"));
+                tenant.tenantName = cursor.getString(cursor.getColumnIndex("tenant_name"));
+                tenant.tenantSex = cursor.getString(cursor.getColumnIndex("tenant_sex"));
+                tenant.tenantPhone = cursor.getString(cursor.getColumnIndex("tenant_phone"));
+                tenant.roomName = cursor.getString(cursor.getColumnIndex("rooms"));
+                tenant.comeDate = cursor.getString(cursor.getColumnIndex("come_date"));
+                tenant.isLeave = cursor.isNull(cursor.getColumnIndex("is_leave"))
+                        ? 1 : cursor.getInt(cursor.getColumnIndex("is_leave"));
+                tenants.add(tenant);
+            }
+        }
+
+        adapter.notifyDataSetChanged();
+        tvCount.setText(String.format(Locale.getDefault(), "共 %d 位租客", tenants.size()));
+        tvEmpty.setVisibility(tenants.isEmpty() ? View.VISIBLE : View.GONE);
+        if (tenants.isEmpty()) {
+            tvEmpty.setText(TextUtils.isEmpty(keyword) && TextUtils.isEmpty(houseId)
+                    ? "还没有租客，去房间里添加吧"
+                    : "没有找到符合条件的租客");
+        }
     }
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() == android.R.id.home) { // 返回按钮的 ID
-            finish(); // 关闭当前 Activity，返回上一页
+        if (item.getItemId() == android.R.id.home) {
+            finish();
             return true;
         }
         return super.onOptionsItemSelected(item);

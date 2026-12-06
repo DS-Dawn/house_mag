@@ -49,6 +49,9 @@ public class TenantPage extends AppCompatActivity {
         TextView tvTenantPhone = findViewById(R.id.tv_tenant_phone);
         TextView tvTenantComeDate = findViewById(R.id.tv_tenant_come_date);
         TextView tvTenantLeaveDate = findViewById(R.id.tv_tenant_leave_date);
+        TextView tvTenantRent = findViewById(R.id.tv_tenant_rent);
+        TextView tvTenantDeposit = findViewById(R.id.tv_tenant_deposit);
+        TextView tvTenantNote = findViewById(R.id.tv_tenant_note);
         Button buDelTenant = findViewById(R.id.bu_del_tenant);
         ImageView imTenantIdCardFront = findViewById(R.id.im_tenant_id_card_front);
         ImageView imTenantIdCardBack = findViewById(R.id.im_tenant_id_card_back);
@@ -85,6 +88,22 @@ public class TenantPage extends AppCompatActivity {
             setImg(tenantIdCardImgFront, imTenantIdCardFront);
             setImg(tenantIdCardImgBack, imTenantIdCardBack);
             cursor.close();
+        }
+
+        // 月租金 / 押金 / 备注存在新增的 tenant_profile 表，老数据没有就显示「—」
+        try (Cursor profile = db.rawQuery("SELECT monthly_rent, deposit, note " +
+                "FROM tenant_profile WHERE tenant_id = ?", new String[]{tenantId})) {
+            if (profile.moveToFirst()) {
+                double rentValue = profile.getDouble(0);
+                double depositValue = profile.getDouble(1);
+                String noteValue = profile.getString(2);
+                tvTenantRent.setText(profile.isNull(0) ? "—"
+                        : String.format(java.util.Locale.getDefault(), "¥%,.2f", rentValue));
+                tvTenantDeposit.setText(profile.isNull(1) ? "—"
+                        : String.format(java.util.Locale.getDefault(), "¥%,.2f", depositValue));
+                tvTenantNote.setText(noteValue == null || noteValue.trim().isEmpty()
+                        ? "—" : noteValue);
+            }
         }
         db.close();
     }
