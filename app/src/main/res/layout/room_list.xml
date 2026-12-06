@@ -93,7 +93,10 @@
         android:layout_marginTop="4dp"
         android:layout_weight="1"
         android:clipToPadding="false"
-        android:divider="@null"
+        android:divider="@android:color/transparent"
+        android:dividerHeight="10dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
         android:paddingTop="2dp"
         android:paddingBottom="16dp"
         android:scrollbars="none" />

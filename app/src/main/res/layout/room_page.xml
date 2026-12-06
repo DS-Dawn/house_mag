@@ -119,7 +119,10 @@
             android:layout_marginTop="2dp"
             android:layout_weight="1"
             android:clipToPadding="false"
-            android:divider="@null"
+            android:divider="@android:color/transparent"
+            android:dividerHeight="10dp"
+            android:paddingStart="0dp"
+            android:paddingEnd="0dp"
             android:scrollbars="none" />
 
         <com.google.android.material.button.MaterialButton
