@@ -6,7 +6,6 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteStatement;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.os.Bundle;
 import android.view.MenuItem;
 import android.view.View;
@@ -20,6 +19,7 @@ import androidx.core.content.ContextCompat;
 
 import com.example.house_mag.R;
 import com.example.house_mag.sql.DatabaseHelper;
+import com.example.house_mag.utils.ImageUtil;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -39,6 +39,8 @@ public class TenantPage extends AppCompatActivity {
     private DatabaseHelper dbHelper;
     private String tenantId;
     private String tenantName = "";
+    private String frontPath = "";
+    private String backPath = "";
 
     private TextView tvTenantName;
     private TextView tvTenantSex;
@@ -97,6 +99,10 @@ public class TenantPage extends AppCompatActivity {
 
         buDelTenant.setOnClickListener(view -> showConfirmationDialog(tenantId));
         buDeleteTenant.setOnClickListener(view -> showDeleteDialog());
+
+        // 点击身份证照片全屏预览，方便看清小字
+        imTenantIdCardFront.setOnClickListener(v -> openPreview(frontPath, "身份证人像面"));
+        imTenantIdCardBack.setOnClickListener(v -> openPreview(backPath, "身份证国徽面"));
     }
 
     @Override
@@ -129,6 +135,8 @@ public class TenantPage extends AppCompatActivity {
                 String tenantPhone = cursor.getString(cursor.getColumnIndex("tenant_phone"));
                 String imgFront = cursor.getString(cursor.getColumnIndex("tenant_id_card_img_front"));
                 String imgBack = cursor.getString(cursor.getColumnIndex("tenant_id_card_img_back"));
+                frontPath = imgFront == null ? "" : imgFront;
+                backPath = imgBack == null ? "" : imgBack;
                 String comeDate = cursor.getString(cursor.getColumnIndex("come_date"));
                 String leaveDate = cursor.getString(cursor.getColumnIndex("leave_date"));
                 boolean isLeave = !cursor.isNull(cursor.getColumnIndex("is_leave"))
@@ -298,9 +306,7 @@ public class TenantPage extends AppCompatActivity {
             showPlaceholder(imageView);
             return;
         }
-        BitmapFactory.Options options = new BitmapFactory.Options();
-        options.inSampleSize = 2; // 缩小为原图的1/2
-        Bitmap scaledBitmap = BitmapFactory.decodeFile(path, options);
+        Bitmap scaledBitmap = ImageUtil.decodeThumbnail(path, 2); // 缩小为原图的1/2
         if (scaledBitmap != null) {
             imageView.setPadding(0, 0, 0, 0);
             imageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -308,6 +314,18 @@ public class TenantPage extends AppCompatActivity {
         } else {
             showPlaceholder(imageView);
         }
+    }
+
+    /** 打开全屏预览；没有照片或文件丢了就提示一下。 */
+    private void openPreview(String path, String label) {
+        if (path == null || path.trim().isEmpty() || !new File(path).exists()) {
+            Toast.makeText(this, "照片不存在或已被清理", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Intent intent = new Intent(TenantPage.this, ImagePreview.class);
+        intent.putExtra("path", path);
+        intent.putExtra("label", label);
+        startActivity(intent);
     }
 
     /** 没有照片时用居中的小图标占位，避免整张卡片都是放大的图库图标。 */

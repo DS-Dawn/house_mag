@@ -359,8 +359,17 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
             android:layout_marginTop="22dp"
-            android:layout_marginBottom="10dp"
+            android:layout_marginBottom="2dp"
             android:text="身份证照片" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginBottom="10dp"
+            android:text="点击照片可全屏放大，双指缩放查看细节"
+            android:textColor="@color/text_hint"
+            android:textSize="11sp" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -387,13 +396,30 @@
                     android:layout_marginTop="6dp"
                     app:cardCornerRadius="14dp">
 
-                    <ImageView
-                        android:id="@+id/im_tenant_id_card_front"
+                    <FrameLayout
                         android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:contentDescription="身份证人像面"
-                        android:scaleType="centerCrop"
-                        android:src="@drawable/ic_image" />
+                        android:layout_height="match_parent">
+
+                        <ImageView
+                            android:id="@+id/im_tenant_id_card_front"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="身份证人像面，点击放大"
+                            android:scaleType="centerCrop"
+                            android:src="@drawable/ic_image" />
+
+                        <!-- 右上角小放大镜：提示这张图可以点开看大图 -->
+                        <ImageView
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
+                            android:layout_gravity="top|end"
+                            android:layout_margin="6dp"
+                            android:background="@drawable/bg_badge_dark"
+                            android:contentDescription="点击放大"
+                            android:padding="5dp"
+                            android:src="@drawable/ic_zoom_in"
+                            app:tint="@color/white" />
+                    </FrameLayout>
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
 
@@ -421,13 +447,29 @@
                     android:layout_marginTop="6dp"
                     app:cardCornerRadius="14dp">
 
-                    <ImageView
-                        android:id="@+id/im_tenant_id_card_back"
+                    <FrameLayout
                         android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:contentDescription="身份证国徽面"
-                        android:scaleType="centerCrop"
-                        android:src="@drawable/ic_image" />
+                        android:layout_height="match_parent">
+
+                        <ImageView
+                            android:id="@+id/im_tenant_id_card_back"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="身份证国徽面，点击放大"
+                            android:scaleType="centerCrop"
+                            android:src="@drawable/ic_image" />
+
+                        <ImageView
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
+                            android:layout_gravity="top|end"
+                            android:layout_margin="6dp"
+                            android:background="@drawable/bg_badge_dark"
+                            android:contentDescription="点击放大"
+                            android:padding="5dp"
+                            android:src="@drawable/ic_zoom_in"
+                            app:tint="@color/white" />
+                    </FrameLayout>
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
         </LinearLayout>
